@@ -42,11 +42,27 @@ def CombineTables(tables_, threshold_, ip_modes_, isItALP = False):
     return combined
 
 def WriteCSV(filename_, rows_):
+    # Keep the header even when every row is excluded.
+    fieldnames = list(rows_[0])
+    uncertainty_columns = (
+        "data_MC_uncertainty_stat_up",
+        "data_MC_uncertainty_stat_dn",
+        "data_MC_uncertainty_sys_up",
+        "data_MC_uncertainty_sys_dn",
+    )
+    kept_rows = []
+    for row in rows_:
+        if float(row["data_MC_ratio"]) == 0 or any(
+            float(row[column]) >= 1 for column in uncertainty_columns
+        ):
+            continue
+        kept_rows.append(row)
+
     with open(filename_, "w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows_[0]), lineterminator="\n")
+        writer = csv.DictWriter(file, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
-        writer.writerows(rows_)
-    print(f"Saved {filename_} ({len(rows_)} rows)")
+        writer.writerows(kept_rows)
+    print(f"Saved {filename_} ({len(kept_rows)} rows; removed {len(rows_) - len(kept_rows)} rows)")
 
 # Read all four input tables
 tables = {}
