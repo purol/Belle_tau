@@ -52,33 +52,27 @@ double M_right_sigma_g;
 double theta_g;
 
 double mapping_function(std::vector<double> variables_) {
-    ABCDParameters parameters = { BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, 0.0, 0.0, sideband_BDT_cut_1, sideband_BDT_cut_2 };
-    return mapping_function_ABCD(variables_, parameters, false);
+    return mapping_function_ABCD(variables_, BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, 0.0, 0.0, sideband_BDT_cut_1, sideband_BDT_cut_2, false);
 }
 
 double mapping_function_validation(std::vector<double> variables_) {
-    ABCDParameters parameters = { BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, validation_BDT_cut_1, validation_BDT_cut_2, sideband_BDT_cut_1, sideband_BDT_cut_2 };
-    return mapping_function_ABCD(variables_, parameters, true);
+    return mapping_function_ABCD(variables_, BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, validation_BDT_cut_1, validation_BDT_cut_2, sideband_BDT_cut_1, sideband_BDT_cut_2, true);
 }
 
 double mapping_function_plus_M(std::vector<double> variables_) {
-    ABCDParameters parameters = { BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, 0.0, 0.0, sideband_BDT_cut_1, sideband_BDT_cut_2 };
-    return mapping_function_ABCD(variables_, parameters, false, 0);
+    return mapping_function_ABCD(variables_, BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, 0.0, 0.0, sideband_BDT_cut_1, sideband_BDT_cut_2, false, 0);
 }
 
 double mapping_function_minus_M(std::vector<double> variables_) {
-    ABCDParameters parameters = { BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, 0.0, 0.0, sideband_BDT_cut_1, sideband_BDT_cut_2 };
-    return mapping_function_ABCD(variables_, parameters, false, 1);
+    return mapping_function_ABCD(variables_, BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, 0.0, 0.0, sideband_BDT_cut_1, sideband_BDT_cut_2, false, 1);
 }
 
 double mapping_function_plus_DeltaE(std::vector<double> variables_) {
-    ABCDParameters parameters = { BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, 0.0, 0.0, sideband_BDT_cut_1, sideband_BDT_cut_2 };
-    return mapping_function_ABCD(variables_, parameters, false, 2);
+    return mapping_function_ABCD(variables_, BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, 0.0, 0.0, sideband_BDT_cut_1, sideband_BDT_cut_2, false, 2);
 }
 
 double mapping_function_minus_DeltaE(std::vector<double> variables_) {
-    ABCDParameters parameters = { BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, 0.0, 0.0, sideband_BDT_cut_1, sideband_BDT_cut_2 };
-    return mapping_function_ABCD(variables_, parameters, false, 3);
+    return mapping_function_ABCD(variables_, BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, 0.0, 0.0, sideband_BDT_cut_1, sideband_BDT_cut_2, false, 3);
 }
 
 void FillHistogram(const char* input_path_1_, const char* input_path_2_, TH1D* data_th1d_, TH1D* signal_MC_th1d_, TH1D* bkg_MC_th1d_, TH1D* data_th1d_stat_err_, TH1D* signal_MC_th1d_stat_err_, TH1D* bkg_MC_th1d_stat_err_, std::vector<std::string> data_list_, std::vector<std::string> signal_list_, std::vector<std::string> background_list_) {
@@ -339,7 +333,7 @@ void ABCD_method(const char* input_path_1_, const char* input_path_2_, const cha
     // B, C and D can contain signal. Their counts are fitted with mu * signal + background, not divided into a fixed estimate.
 }
 
-void Write_ABCD_histograms(const std::vector<ABCDValidation>& validation_) {
+void Write_ABCD_histograms(const std::vector<double>& validation_discrepancy_) {
     // Each unit template selects one bin of the eight-bin channel; its yield is set by the norm factors.
     std::vector<std::string> regions = { "A", "B", "C", "D" };
     for (int i = 1; i <= 2; i++) {
@@ -351,7 +345,7 @@ void Write_ABCD_histograms(const std::vector<ABCDValidation>& validation_) {
             hist->Write();
         }
         // The independent validation discrepancy abs(kappa_hat - 1) sets the up/down templates for A only.
-        double discrepancy = validation_.at(i - 1).discrepancy;
+        double discrepancy = validation_discrepancy_.at(i - 1);
         if (!std::isfinite(discrepancy)) continue;
 
         double down = 1.0 - discrepancy;
@@ -368,7 +362,7 @@ void Write_ABCD_histograms(const std::vector<ABCDValidation>& validation_) {
     }
 }
 
-void Add_ABCD_samples(RooStats::HistFactory::Measurement& meas_, RooStats::HistFactory::Channel& channel_, const char* filename_, TH1D* data_, const std::vector<ABCDValidation>& validation_, bool use_nonclosure_) {
+void Add_ABCD_samples(RooStats::HistFactory::Measurement& meas_, RooStats::HistFactory::Channel& channel_, const char* filename_, TH1D* data_, const std::vector<double>& validation_discrepancy_, bool use_nonclosure_) {
     // A = T_AB * p, B = T_AB * (1 - p), C = T_CD * p, D = T_CD * (1 - p), independently for each deltaE region.
     // The signal sample supplies mu * signal in every bin, including B, C and D.
     // Do not add ActivateStatError: all eight bins already have their Poisson counting terms.
@@ -405,7 +399,7 @@ void Add_ABCD_samples(RooStats::HistFactory::Measurement& meas_, RooStats::HistF
             else bkg.AddNormFactor("ABCD_oneMinusP" + suffix, 1.0 - p, 0.0, 1.0);
             // Keep the nominal ABCD prediction. Validation enters only through this separate nuisance.
             // Applying the validation discrepancy to the application BDT range is an extra assumption.
-            if (j == 0 && use_nonclosure_ && validation_.at(i - 1).discrepancy > 0.0) {
+            if (j == 0 && use_nonclosure_ && validation_discrepancy_.at(i - 1) > 0.0) {
                 bkg.AddHistoSys(("ABCD_nonclosure" + suffix).c_str(), ("bkg_ABCD_nonclosure_n" + suffix).c_str(), filename_, "", ("bkg_ABCD_nonclosure_p" + suffix).c_str(), filename_, "");
             }
             bkg.SetNormalizeByTheory(false);
@@ -608,10 +602,12 @@ int main(int argc, char* argv[]) {
     ABCD_method(argv[1], argv[3], argv[4], argv[5], data_th1d, data_validation_th1d, data_th1d_stat_err, background_list);
 
     // Calculate kappa and abs(kappa - 1) directly from the eight validation observations, with no signal or application data.
-    std::vector<ABCDValidation> validation = Validate_ABCD(data_validation_th1d, (std::string(argv[6]) + "/ABCD_validation_" + std::format("{:g}", mass) + "_" + std::format("{:g}", life) + "_" + std::to_string(A) + "_" + std::to_string(B) + ".txt").c_str(), sideband_BDT_cuts, validation_BDT_cuts);
+    std::vector<double> validation_kappa;
+    std::vector<double> validation_discrepancy;
+    Validate_ABCD(data_validation_th1d, (std::string(argv[6]) + "/ABCD_validation_" + std::format("{:g}", mass) + "_" + std::format("{:g}", life) + "_" + std::to_string(A) + "_" + std::to_string(B) + ".txt").c_str(), sideband_BDT_cuts, validation_BDT_cuts, &validation_kappa, &validation_discrepancy);
     if (use_ABCD_nonclosure) {
-        for (int i = 0; i < (int)validation.size(); i++) {
-            if (!std::isfinite(validation.at(i).discrepancy)) {
+        for (int i = 0; i < (int)validation_discrepancy.size(); i++) {
+            if (!std::isfinite(validation_discrepancy.at(i))) {
                 printf("[ABCD_method] validation region %d has no finite non-closure systematic; see the validation report\n", i + 1);
                 exit(1);
             }
@@ -641,7 +637,7 @@ int main(int argc, char* argv[]) {
     data_validation_th1d->Write();
     signal_MC_th1d->Write();
     bkg_MC_th1d->Write();
-    Write_ABCD_histograms(validation);
+    Write_ABCD_histograms(validation_discrepancy);
 
     signal_pos_p_MC_th1d->Write();
     signal_neg_p_MC_th1d->Write();
@@ -712,7 +708,7 @@ int main(int argc, char* argv[]) {
     signal_Belle_II.SetNormalizeByTheory(false);
 
     channel_Belle_II.AddSample(signal_Belle_II);
-    Add_ABCD_samples(meas, channel_Belle_II, (std::string(argv[6]) + "/histogram_output_" + std::format("{:g}", mass) + "_" + std::format("{:g}", life) + "_" + std::to_string(A) + "_" + std::to_string(B) + ".root").c_str(), data_th1d, validation, use_ABCD_nonclosure);
+    Add_ABCD_samples(meas, channel_Belle_II, (std::string(argv[6]) + "/histogram_output_" + std::format("{:g}", mass) + "_" + std::format("{:g}", life) + "_" + std::to_string(A) + "_" + std::to_string(B) + ".root").c_str(), data_th1d, validation_discrepancy, use_ABCD_nonclosure);
 
     // add channel to measurement
     meas.AddChannel(channel_Belle_II);

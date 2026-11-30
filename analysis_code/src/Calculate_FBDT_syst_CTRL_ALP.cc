@@ -10,17 +10,29 @@
 #include "MyObtainWeight.h"
 #include "functions.h"
 
-ABCDParameters parameters;
+double BDT_cut_1 = 0.0;
+double BDT_cut_2 = 0.0;
+double deltaE_peak = 0.0;
+double deltaE_left_sigma = 0.0;
+double deltaE_right_sigma = 0.0;
+double M_peak = 0.0;
+double M_left_sigma = 0.0;
+double M_right_sigma = 0.0;
+double M_size = 0.0;
+double validation_BDT_cut_1 = 0.0;
+double validation_BDT_cut_2 = 0.0;
+double sideband_BDT_cut_1 = 0.0;
+double sideband_BDT_cut_2 = 0.0;
 
 double mapping_nominal(std::vector<double> variables_) {
-    return mapping_function_ABCD(variables_, parameters, false);
+    return mapping_function_ABCD(variables_, BDT_cut_1, BDT_cut_2, deltaE_peak, deltaE_left_sigma, deltaE_right_sigma, M_peak, M_left_sigma, M_right_sigma, M_size, validation_BDT_cut_1, validation_BDT_cut_2, sideband_BDT_cut_1, sideband_BDT_cut_2, false);
 }
 
 double mapping_before_BDT(std::vector<double> variables_) {
     // count events before the BDT cut in A and B
     variables_.at(2) = 2.0;
     variables_.at(3) = 2.0;
-    return mapping_function_ABCD(variables_, parameters, false);
+    return mapping_function_ABCD(variables_, BDT_cut_1, BDT_cut_2, deltaE_peak, deltaE_left_sigma, deltaE_right_sigma, M_peak, M_left_sigma, M_right_sigma, M_size, validation_BDT_cut_1, validation_BDT_cut_2, sideband_BDT_cut_1, sideband_BDT_cut_2, false);
 }
 
 int main(int argc, char* argv[]) {
@@ -80,14 +92,14 @@ int main(int argc, char* argv[]) {
     std::string cut_m_alpha = "(" + std::to_string(mass - M_left_cut_value) + " < extraInfo__boALP_M__bc) && (extraInfo__boALP_M__bc < " + std::to_string(mass + M_right_cut_value) + ")";
 
     // get nominal BDT cuts and signal region
-    ReadFOM((nominal_path + "/GridSearch_one/FOM_" + std::format("{:g}", mass) + "_" + std::format("{:g}", life) + "_" + std::to_string(A) + "_" + std::to_string(B) + ".log").c_str(), &parameters.BDT_cut_1);
-    ReadFOM((nominal_path + "/GridSearch_two/FOM_" + std::format("{:g}", mass) + "_" + std::format("{:g}", life) + "_" + std::to_string(A) + "_" + std::to_string(B) + ".log").c_str(), &parameters.BDT_cut_2);
-    ReadABCDBoundary((nominal_path + "/ABCD_boundary_" + std::format("{:g}", mass) + "_" + std::format("{:g}", life) + "_" + std::to_string(A) + "_" + std::to_string(B) + ".txt").c_str(), { parameters.BDT_cut_1, parameters.BDT_cut_2 }, &parameters.sideband_BDT_cut_1, &parameters.sideband_BDT_cut_2);
+    ReadFOM((nominal_path + "/GridSearch_one/FOM_" + std::format("{:g}", mass) + "_" + std::format("{:g}", life) + "_" + std::to_string(A) + "_" + std::to_string(B) + ".log").c_str(), &BDT_cut_1);
+    ReadFOM((nominal_path + "/GridSearch_two/FOM_" + std::format("{:g}", mass) + "_" + std::format("{:g}", life) + "_" + std::to_string(A) + "_" + std::to_string(B) + ".log").c_str(), &BDT_cut_2);
+    ReadABCDBoundary((nominal_path + "/ABCD_boundary_" + std::format("{:g}", mass) + "_" + std::format("{:g}", life) + "_" + std::to_string(A) + "_" + std::to_string(B) + ".txt").c_str(), { BDT_cut_1, BDT_cut_2 }, &sideband_BDT_cut_1, &sideband_BDT_cut_2);
     double theta;
 
-    ReadResolution((nominal_path + "/alpha_mass" + std::format("{:g}", mass) + "_life" + std::format("{:g}", life) + "_A" + std::to_string(A) + "_B" + std::to_string(B) + "_M_deltaE_result.txt").c_str(), &parameters.deltaE_peak, &parameters.deltaE_left_sigma, &parameters.deltaE_right_sigma, &parameters.M_peak, &parameters.M_left_sigma, &parameters.M_right_sigma, &theta);
-    parameters.M_size = sizeM;
-    std::string cut_region = GetBCSCut(parameters.deltaE_peak, parameters.deltaE_left_sigma, parameters.deltaE_right_sigma, parameters.M_peak, parameters.M_left_sigma, parameters.M_right_sigma);
+    ReadResolution((nominal_path + "/alpha_mass" + std::format("{:g}", mass) + "_life" + std::format("{:g}", life) + "_A" + std::to_string(A) + "_B" + std::to_string(B) + "_M_deltaE_result.txt").c_str(), &deltaE_peak, &deltaE_left_sigma, &deltaE_right_sigma, &M_peak, &M_left_sigma, &M_right_sigma, &theta);
+    M_size = sizeM;
+    std::string cut_region = GetBCSCut(deltaE_peak, deltaE_left_sigma, deltaE_right_sigma, M_peak, M_left_sigma, M_right_sigma);
 
     std::string strMass = std::format("{:g}", mass);
     std::string strLife = std::format("{:g}", life);
@@ -146,7 +158,7 @@ int main(int argc, char* argv[]) {
     loader_signal.Cut(cut_m_alpha.c_str());
     loader_signal.RandomBCS();
     loader_signal.IsBCSValid();
-    loader_signal.Cut(("(" + std::to_string(parameters.M_peak - 20 * parameters.M_left_sigma) + "< M) && (M < " + std::to_string(parameters.M_peak + 20 * parameters.M_right_sigma) + ")").c_str());
+    loader_signal.Cut(("(" + std::to_string(M_peak - 20 * M_left_sigma) + "< M) && (M < " + std::to_string(M_peak + 20 * M_right_sigma) + ")").c_str());
     loader_signal.FillCustomizedTH1D(&before_BDT, { "M", "deltaE", BDT_names.at(0), BDT_names.at(1) }, mapping_before_BDT);
     loader_signal.FillCustomizedTH1D(&after_BDT, { "M", "deltaE", BDT_names.at(0), BDT_names.at(1) }, mapping_nominal);
     loader_signal.end();
@@ -158,9 +170,14 @@ int main(int argc, char* argv[]) {
 
     // get control efficiencies
     std::vector<std::string> regions = { "one", "two" };
-    std::vector<double> nominal_high = { parameters.BDT_cut_1, parameters.BDT_cut_2 };
-    std::vector<double> nominal_low = { parameters.sideband_BDT_cut_1, parameters.sideband_BDT_cut_2 };
-    FBDTResult results[2];
+    std::vector<double> nominal_high = { BDT_cut_1, BDT_cut_2 };
+    std::vector<double> nominal_low = { sideband_BDT_cut_1, sideband_BDT_cut_2 };
+    double control_BDT_cut_high[2], control_BDT_cut_low[2];
+    double target_efficiency_high[2], target_efficiency_low[2];
+    double control_efficiency_MC_high[2], control_efficiency_MC_low[2];
+    double control_efficiency_data_high[2], control_efficiency_data_low[2];
+    double efficiency_ratio_high[2], efficiency_ratio_low[2];
+    double efficiency_ratio_error_high[2], efficiency_ratio_error_low[2];
     for (int i = 0; i < 2; i++) {
         std::string weight_name = "weight_" + regions.at(i) + "_2D_CTRL_" + std::string(argv[12]) + "_" + std::string(argv[13]) + "_" + std::string(argv[14]) + "_" + std::string(argv[15]);
         std::string weight_path = std::string(argv[9]) + "/" + weight_name;
@@ -208,7 +225,9 @@ int main(int argc, char* argv[]) {
 
         // high and low BDT efficiencies use the same pre-BDT denominator
         const int bin_A = 4 * i + 1;
-        results[i] = CalculateFBDTEfficiency(&FBDT_MC, &FBDT_data, before_BDT.Integral(bin_A, bin_A + 1), after_BDT.Integral(bin_A, bin_A + 1), after_BDT.Integral(bin_A + 2, bin_A + 3));
+        int upper_bin = FBDT_MC.GetNbinsX() + 1;
+        CalculateFBDTEfficiency(&FBDT_MC, &FBDT_data, before_BDT.Integral(bin_A, bin_A + 1), after_BDT.Integral(bin_A, bin_A + 1), &upper_bin, &control_BDT_cut_high[i], &target_efficiency_high[i], &control_efficiency_MC_high[i], &control_efficiency_data_high[i], &efficiency_ratio_high[i], &efficiency_ratio_error_high[i]);
+        CalculateFBDTEfficiency(&FBDT_MC, &FBDT_data, before_BDT.Integral(bin_A, bin_A + 1), after_BDT.Integral(bin_A + 2, bin_A + 3), &upper_bin, &control_BDT_cut_low[i], &target_efficiency_low[i], &control_efficiency_MC_low[i], &control_efficiency_data_low[i], &efficiency_ratio_low[i], &efficiency_ratio_error_low[i]);
     }
 
     // print result
@@ -220,13 +239,14 @@ int main(int argc, char* argv[]) {
     }
     fprintf(fp, "region,bdt_range,nominal_low_cut,nominal_high_cut,control_low_cut,control_high_cut,target_eff,control_eff_MC,control_eff_data,data_over_MC,stat_err,abs_syst,valid\n");
     for (int i = 0; i < 2; i++) {
-        const FBDTResult& result = results[i];
-        for (int j = 0; j < 2; j++) {
-            const bool valid = std::isfinite(result.ratio[j]) && std::isfinite(result.stat_err[j]);
-            fprintf(fp, "%d,%s,%.17g,%.17g,%.17g,%.17g", i + 1, (j == 0) ? "high" : "low", nominal_low.at(i), nominal_high.at(i), result.control_cut[1], result.control_cut[0]);
-            fprintf(fp, ",%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%d\n", result.target_eff[j], result.eff_MC[j], result.eff_data[j], result.ratio[j], result.stat_err[j], std::fabs(result.ratio[j] - 1.0), valid);
-        }
+        bool valid_high = std::isfinite(efficiency_ratio_high[i]) && std::isfinite(efficiency_ratio_error_high[i]);
+        fprintf(fp, "%d,high,%.17g,%.17g,%.17g,%.17g", i + 1, nominal_low.at(i), nominal_high.at(i), control_BDT_cut_low[i], control_BDT_cut_high[i]);
+        fprintf(fp, ",%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%d\n", target_efficiency_high[i], control_efficiency_MC_high[i], control_efficiency_data_high[i], efficiency_ratio_high[i], efficiency_ratio_error_high[i], std::fabs(efficiency_ratio_high[i] - 1.0), valid_high);
+        bool valid_low = std::isfinite(efficiency_ratio_low[i]) && std::isfinite(efficiency_ratio_error_low[i]);
+        fprintf(fp, "%d,low,%.17g,%.17g,%.17g,%.17g", i + 1, nominal_low.at(i), nominal_high.at(i), control_BDT_cut_low[i], control_BDT_cut_high[i]);
+        fprintf(fp, ",%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%d\n", target_efficiency_low[i], control_efficiency_MC_low[i], control_efficiency_data_low[i], efficiency_ratio_low[i], efficiency_ratio_error_low[i], std::fabs(efficiency_ratio_low[i] - 1.0), valid_low);
     }
+
     fclose(fp);
 
     return 0;

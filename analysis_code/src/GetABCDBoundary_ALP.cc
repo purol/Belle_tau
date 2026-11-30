@@ -71,11 +71,8 @@ void GetABCDBoundary(const char* input_path_1_, const char* input_path_2_, const
     loader_bkg.Cut(("(" + std::to_string(deltaE_peak_g - 15 * deltaE_left_sigma_g) + "< deltaE) && (deltaE <= " + std::to_string(deltaE_peak_g + 5 * deltaE_right_sigma_g) + ")").c_str());
     loader_bkg.FillDataSet(&background_MC, { &sideband_M, &sideband_deltaE, &sideband_BDT_1, &sideband_BDT_2 }, { "M", "deltaE", BDT_output_1_name.c_str(), BDT_output_2_name.c_str() });
     loader_bkg.end();
-    ABCDParameters parameters = { BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM };
-    std::vector<double> sideband_BDT_cuts = GetABCDBoundary(background_MC, parameters);
-    parameters.sideband_BDT_cut_1 = sideband_BDT_cuts.at(0);
-    parameters.sideband_BDT_cut_2 = sideband_BDT_cuts.at(1);
-    std::vector<double> validation_BDT_cuts = GetValidationBoundary(background_MC, parameters);
+    std::vector<double> sideband_BDT_cuts = GetABCDBoundary(background_MC, BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM);
+    std::vector<double> validation_BDT_cuts = GetValidationBoundary(background_MC, BDT_cut_1, BDT_cut_2, deltaE_peak_g, deltaE_left_sigma_g, deltaE_right_sigma_g, M_peak_g, M_left_sigma_g, M_right_sigma_g, sizeM, sideband_BDT_cuts.at(0), sideband_BDT_cuts.at(1));
 
     WriteABCDBoundary(filename_, { BDT_cut_1, BDT_cut_2 }, sideband_BDT_cuts, validation_BDT_cuts);
 }

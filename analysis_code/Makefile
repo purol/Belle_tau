@@ -40,3 +40,5 @@ $(TARGETS): $(BINDIR)/% : $(TMPDIR)/%.o
 $(OBJS): $(TMPDIR)/%.o : $(SRCDIR)/%.cc $(INCDIR)/constants.h $(INCDIR)/functions.h $(INCDIR)/ABCD_fit.h
 	@ echo '<< compiling $@ >>'
 	@ $(CXX) $(CFLAGS) $(INCLUDES) -L$(LIBDIR) -c $< -o $@
+
+$(TMPDIR)/Calculate_FBDT_syst_CTRL.o $(TMPDIR)/Plotter_MC_weight_scaleqq.o: $(INCDIR)/QQbarScale.h
