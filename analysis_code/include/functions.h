@@ -18,6 +18,7 @@
 #include "TString.h"
 #include "TCollection.h"
 #include "TH1.h"
+#include "TMath.h"
 #include "RooDataSet.h"
 #include "RooArgSet.h"
 
@@ -397,36 +398,34 @@ void ReadPCA_remain(const char* filename, TH1D* signal_MC_th1d_nominal, TH1D* si
 
 }
 
-struct ABCDValidation {
-    double kappa;
-    double discrepancy;
-};
-
-inline std::vector<ABCDValidation> Validate_ABCD(TH1* validation_, const char* filename_, const std::vector<double>& sideband_BDT_cuts_, const std::vector<double>& validation_BDT_cuts_) {
+inline void Validate_ABCD(TH1* validation_, const char* filename_, const std::vector<double>& sideband_BDT_cuts_, const std::vector<double>& validation_BDT_cuts_, std::vector<double>* validation_kappa_, std::vector<double>* validation_discrepancy_) {
     if (validation_->GetNbinsX() != 8) throw std::runtime_error("[Validate_ABCD] eight validation bins are required");
 
-    std::vector<ABCDValidation> results;
+    validation_kappa_->clear();
+    validation_discrepancy_->clear();
     for (int region = 1; region <= 2; region++) {
         const double Nevt_A = validation_->GetBinContent(4 * (region - 1) + 1);
         const double Nevt_B = validation_->GetBinContent(4 * (region - 1) + 2);
         const double Nevt_C = validation_->GetBinContent(4 * (region - 1) + 3);
         const double Nevt_D = validation_->GetBinContent(4 * (region - 1) + 4);
 
-        ABCDValidation result;
+        double validation_kappa;
+        double validation_discrepancy;
 
         // The signal-free Poisson model gives kappa_hat = N_A * N_D / (N_B * N_C).
         if (Nevt_B != 0.0 && Nevt_C != 0.0) {
-            result.kappa = (Nevt_A / Nevt_B) * (Nevt_D / Nevt_C);
-            result.discrepancy = std::fabs(result.kappa - 1.0);
+            validation_kappa = (Nevt_A / Nevt_B) * (Nevt_D / Nevt_C);
+            validation_discrepancy = std::fabs(validation_kappa - 1.0);
         }
         else {
-            if (Nevt_A == 0.0 || Nevt_D == 0.0) result.kappa = NAN;
-            else result.kappa = std::numeric_limits<double>::infinity();
+            if (Nevt_A == 0.0 || Nevt_D == 0.0) validation_kappa = NAN;
+            else validation_kappa = std::numeric_limits<double>::infinity();
 
-            result.discrepancy = std::numeric_limits<double>::infinity();
+            validation_discrepancy = std::numeric_limits<double>::infinity();
         }
 
-        results.push_back(result);
+        validation_kappa_->push_back(validation_kappa);
+        validation_discrepancy_->push_back(validation_discrepancy);
     }
 
     FILE* fp = fopen(filename_, "w");
@@ -438,41 +437,24 @@ inline std::vector<ABCDValidation> Validate_ABCD(TH1* validation_, const char* f
     fprintf(fp, "A non-finite or undefined kappa_hat cannot supply a finite systematic; no fallback or pseudocounts.\n");
 
     for (int region = 1; region <= 2; region++) {
-        const ABCDValidation& result = results.at(region - 1);
+        double validation_kappa = validation_kappa_->at(region - 1);
+        double validation_discrepancy = validation_discrepancy_->at(region - 1);
         fprintf(fp, "region %d\n", region);
         fprintf(fp, "  validation BDT: 0 < O_BDT < %.17g; C/D <= %.17g < A/B\n", sideband_BDT_cuts_.at(region - 1), validation_BDT_cuts_.at(region - 1));
         fprintf(fp, "  A+B=%.17g C+D=%.17g\n", validation_->GetBinContent(4 * (region - 1) + 1) + validation_->GetBinContent(4 * (region - 1) + 2), validation_->GetBinContent(4 * (region - 1) + 3) + validation_->GetBinContent(4 * (region - 1) + 4));
 
         for (int j = 1; j <= 4; j++) fprintf(fp, "  bin %d: observed=%.17g\n", 4 * (region - 1) + j, validation_->GetBinContent(4 * (region - 1) + j));
-        fprintf(fp, "  kappa_hat=%.17g discrepancy=%.17g\n", result.kappa, result.discrepancy);
+        fprintf(fp, "  kappa_hat=%.17g discrepancy=%.17g\n", validation_kappa, validation_discrepancy);
         
-        printf("[ABCD validation] region %d: kappa=%g, non-closure uncertainty=%g\n", region, result.kappa, result.discrepancy);
-        if (!std::isfinite(result.discrepancy)) printf("[ABCD validation] region %d: a finite systematic cannot be determined from these observations\n", region);
-        else if (result.discrepancy > 1.0) printf("[ABCD validation] region %d: the down variation is limited to zero yield\n", region);
+        printf("[ABCD validation] region %d: kappa=%g, non-closure uncertainty=%g\n", region, validation_kappa, validation_discrepancy);
+        if (!std::isfinite(validation_discrepancy)) printf("[ABCD validation] region %d: a finite systematic cannot be determined from these observations\n", region);
+        else if (validation_discrepancy > 1.0) printf("[ABCD validation] region %d: the down variation is limited to zero yield\n", region);
     }
 
     fclose(fp);
-    return results;
 }
 
-// Pass the selection values explicitly so this helper does not depend on executable globals.
-struct ABCDParameters {
-    double BDT_cut_1;
-    double BDT_cut_2;
-    double deltaE_peak;
-    double deltaE_left_sigma;
-    double deltaE_right_sigma;
-    double M_peak;
-    double M_left_sigma;
-    double M_right_sigma;
-    double M_size;
-    double validation_BDT_cut_1 = 0.0;
-    double validation_BDT_cut_2 = 0.0;
-    double sideband_BDT_cut_1 = 0.0;
-    double sideband_BDT_cut_2 = 0.0;
-};
-
-inline double mapping_function_ABCD(std::vector<double> variables_, const ABCDParameters& parameters_, bool validation_, int fluc_mode = -1) {
+inline double mapping_function_ABCD(std::vector<double> variables_, double BDT_cut_1_, double BDT_cut_2_, double deltaE_peak_, double deltaE_left_sigma_, double deltaE_right_sigma_, double M_peak_, double M_left_sigma_, double M_right_sigma_, double M_size_, double validation_BDT_cut_1_, double validation_BDT_cut_2_, double sideband_BDT_cut_1_, double sideband_BDT_cut_2_, bool validation_, int fluc_mode = -1) {
     /*
      * fluc_mode
      * -1: no fluctuation
@@ -493,17 +475,17 @@ inline double mapping_function_ABCD(std::vector<double> variables_, const ABCDPa
     else if (fluc_mode == 3) deltaE_shift = -1.0;
 
     int region = 0;
-    if (((parameters_.deltaE_peak - (5.0 - deltaE_shift) * parameters_.deltaE_left_sigma) < deltaE) && (deltaE <= (parameters_.deltaE_peak + (5.0 + deltaE_shift) * parameters_.deltaE_right_sigma))) region = 1;
-    else if (((parameters_.deltaE_peak - (15.0 - deltaE_shift) * parameters_.deltaE_left_sigma) < deltaE) && (deltaE <= (parameters_.deltaE_peak - (5.0 - deltaE_shift) * parameters_.deltaE_left_sigma))) region = 2;
+    if (((deltaE_peak_ - (5.0 - deltaE_shift) * deltaE_left_sigma_) < deltaE) && (deltaE <= (deltaE_peak_ + (5.0 + deltaE_shift) * deltaE_right_sigma_))) region = 1;
+    else if (((deltaE_peak_ - (15.0 - deltaE_shift) * deltaE_left_sigma_) < deltaE) && (deltaE <= (deltaE_peak_ - (5.0 - deltaE_shift) * deltaE_left_sigma_))) region = 2;
     else return NAN;
 
     // Shift the common and outer boundaries together for resolution variations.
-    double central_lower = parameters_.M_peak - (parameters_.M_size - M_shift) * parameters_.M_left_sigma;
-    double central_upper = parameters_.M_peak + (parameters_.M_size + M_shift) * parameters_.M_right_sigma;
-    double sideband_left_lower = parameters_.M_peak - (20.0 - M_shift) * parameters_.M_left_sigma;
-    double sideband_left_upper = parameters_.M_peak - (5.0 - M_shift) * parameters_.M_left_sigma;
-    double sideband_right_lower = parameters_.M_peak + (5.0 + M_shift) * parameters_.M_right_sigma;
-    double sideband_right_upper = parameters_.M_peak + (20.0 + M_shift) * parameters_.M_right_sigma;
+    double central_lower = M_peak_ - (M_size_ - M_shift) * M_left_sigma_;
+    double central_upper = M_peak_ + (M_size_ + M_shift) * M_right_sigma_;
+    double sideband_left_lower = M_peak_ - (20.0 - M_shift) * M_left_sigma_;
+    double sideband_left_upper = M_peak_ - (5.0 - M_shift) * M_left_sigma_;
+    double sideband_right_lower = M_peak_ + (5.0 + M_shift) * M_right_sigma_;
+    double sideband_right_upper = M_peak_ + (20.0 + M_shift) * M_right_sigma_;
 
     double BDT;
     double BDT_cut;
@@ -511,15 +493,15 @@ inline double mapping_function_ABCD(std::vector<double> variables_, const ABCDPa
     double sideband_BDT_cut;
     if (region == 1) {
         BDT = BDT_1;
-        BDT_cut = parameters_.BDT_cut_1;
-        validation_BDT_cut = parameters_.validation_BDT_cut_1;
-        sideband_BDT_cut = parameters_.sideband_BDT_cut_1;
+        BDT_cut = BDT_cut_1_;
+        validation_BDT_cut = validation_BDT_cut_1_;
+        sideband_BDT_cut = sideband_BDT_cut_1_;
     }
     else {
         BDT = BDT_2;
-        BDT_cut = parameters_.BDT_cut_2;
-        validation_BDT_cut = parameters_.validation_BDT_cut_2;
-        sideband_BDT_cut = parameters_.sideband_BDT_cut_2;
+        BDT_cut = BDT_cut_2_;
+        validation_BDT_cut = validation_BDT_cut_2_;
+        sideband_BDT_cut = sideband_BDT_cut_2_;
     }
 
     bool central;
@@ -549,58 +531,64 @@ inline double mapping_function_ABCD(std::vector<double> variables_, const ABCDPa
     else return NAN;
 }
 
-struct ABCDValidationEvent {
-    double BDT;
-    double weight;
-};
-
-inline double Find_BDT_boundary(std::vector<ABCDValidationEvent>& events_, double upper_, double upper_fraction_) {
-    std::sort(events_.begin(), events_.end(), [](const ABCDValidationEvent& left, const ABCDValidationEvent& right) { return left.BDT < right.BDT; });
+inline double Find_BDT_boundary(std::vector<double>& BDT_values_, std::vector<double>& event_weights_, double upper_, double upper_fraction_) {
+    // sort BDT values and keep the corresponding event weights
+    std::vector<int> BDT_order(BDT_values_.size());
+    TMath::Sort((int)BDT_values_.size(), BDT_values_.data(), BDT_order.data(), false);
+    std::vector<double> sorted_BDT_values;
+    std::vector<double> sorted_event_weights;
     double total = 0.0;
-
-    for (const ABCDValidationEvent& event : events_) total += event.weight;
+    for (int i = 0; i < BDT_order.size(); i++) {
+        sorted_BDT_values.push_back(BDT_values_.at(BDT_order.at(i)));
+        sorted_event_weights.push_back(event_weights_.at(BDT_order.at(i)));
+        total += sorted_event_weights.back();
+    }
+    BDT_values_ = sorted_BDT_values;
+    event_weights_ = sorted_event_weights;
     if (!std::isfinite(total)) throw std::runtime_error("[Find_BDT_boundary] invalid total weight");
     if (total == 0.0) {
         printf("[BDT boundary] no positive yield; use the range fraction and leave the observations empty\n");
         return upper_ * (1.0 - upper_fraction_);
     }
 
-    // Select the requested fraction above the boundary. Equal BDT values stay on the same side.
+    // equal BDT values stay in the same region
     double target = total * upper_fraction_;
-    // Start with an empty upper range; keep the last BDT group below the boundary for validation.
-    double boundary = events_.back().BDT + (upper_ - events_.back().BDT) / 2.0;
-    if (boundary <= events_.back().BDT) boundary = upper_;
+    double boundary = BDT_values_.back() + (upper_ - BDT_values_.back()) / 2.0;
+    if (boundary <= BDT_values_.back()) boundary = upper_;
     double difference = target;
     double low = 0.0;
-    for (std::size_t i = 0; i < events_.size(); i++) {
-        low += events_.at(i).weight;
-        if (i + 1 < events_.size() && events_.at(i).BDT == events_.at(i + 1).BDT) continue;
+    for (int i = 0; i < BDT_values_.size(); i++) {
+        low += event_weights_.at(i);
+        if (i + 1 < BDT_values_.size() && BDT_values_.at(i) == BDT_values_.at(i + 1)) continue;
         double candidate_difference = std::fabs(total - low - target);
         if (candidate_difference < difference) {
             difference = candidate_difference;
-            boundary = events_.at(i).BDT;
-            if (i + 1 < events_.size()) {
-                double midpoint = boundary + (events_.at(i + 1).BDT - boundary) / 2.0;
-                if (midpoint < events_.at(i + 1).BDT) boundary = midpoint;
+            boundary = BDT_values_.at(i);
+            if (i + 1 < BDT_values_.size()) {
+                double midpoint = boundary + (BDT_values_.at(i + 1) - boundary) / 2.0;
+                if (midpoint < BDT_values_.at(i + 1)) boundary = midpoint;
             }
         }
     }
     return boundary;
 }
 
-inline std::vector<double> GetABCDBoundary(RooDataSet& data_, ABCDParameters parameters_) {
-    if (!std::isfinite(parameters_.BDT_cut_1) || !std::isfinite(parameters_.BDT_cut_2) || parameters_.BDT_cut_1 <= 0.0 || parameters_.BDT_cut_1 > 1.0 || parameters_.BDT_cut_2 <= 0.0 || parameters_.BDT_cut_2 > 1.0) {
+inline std::vector<double> GetABCDBoundary(RooDataSet& data_, double BDT_cut_1_, double BDT_cut_2_, double deltaE_peak_, double deltaE_left_sigma_, double deltaE_right_sigma_, double M_peak_, double M_left_sigma_, double M_right_sigma_, double M_size_) {
+    if (!std::isfinite(BDT_cut_1_) || !std::isfinite(BDT_cut_2_) || BDT_cut_1_ <= 0.0 || BDT_cut_1_ > 1.0 || BDT_cut_2_ <= 0.0 || BDT_cut_2_ > 1.0) {
         throw std::runtime_error("[GetABCDBoundary] invalid O_cut; check the FOM files");
     }
     // Select all events below O_cut with the nominal mass and deltaE cuts, including O_BDT = 0.
-    parameters_.sideband_BDT_cut_1 = -std::numeric_limits<double>::infinity();
-    parameters_.sideband_BDT_cut_2 = -std::numeric_limits<double>::infinity();
-    std::vector<std::vector<ABCDValidationEvent>> events(2);
+    double validation_BDT_cut_1_ = 0.0;
+    double validation_BDT_cut_2_ = 0.0;
+    double sideband_BDT_cut_1_ = -std::numeric_limits<double>::infinity();
+    double sideband_BDT_cut_2_ = -std::numeric_limits<double>::infinity();
+    std::vector<double> BDT_values[2];
+    std::vector<double> event_weights[2];
 
     for (int i = 0; i < data_.numEntries(); i++) {
         const RooArgSet* row = data_.get(i);
         std::vector<double> variables = { row->getRealValue("M"), row->getRealValue("deltaE"), row->getRealValue("BDT_1"), row->getRealValue("BDT_2") };
-        double bin = mapping_function_ABCD(variables, parameters_, false);
+        double bin = mapping_function_ABCD(variables, BDT_cut_1_, BDT_cut_2_, deltaE_peak_, deltaE_left_sigma_, deltaE_right_sigma_, M_peak_, M_left_sigma_, M_right_sigma_, M_size_, validation_BDT_cut_1_, validation_BDT_cut_2_, sideband_BDT_cut_1_, sideband_BDT_cut_2_, false);
         if (!std::isfinite(bin)) continue;
         int local_bin = ((int)bin - 1) % 4;
         if (local_bin < 2) continue;
@@ -610,39 +598,46 @@ inline std::vector<double> GetABCDBoundary(RooDataSet& data_, ABCDParameters par
         if (!std::isfinite(weight) || weight < 0.0) throw std::runtime_error("[GetABCDBoundary] data weights must be finite and non-negative");
         if (weight == 0.0) continue;
 
-        if (region == 0) events.at(region).push_back({ variables.at(2), weight });
-        else if (region == 1) events.at(region).push_back({ variables.at(3), weight });
+        if (region == 0) {
+            BDT_values[region].push_back(variables.at(2));
+            event_weights[region].push_back(weight);
+        }
+        else if (region == 1) {
+            BDT_values[region].push_back(variables.at(3));
+            event_weights[region].push_back(weight);
+        }
     }
 
-    std::vector<double> BDT_cuts = { parameters_.BDT_cut_1, parameters_.BDT_cut_2 };
+    std::vector<double> BDT_cuts = { BDT_cut_1_, BDT_cut_2_ };
     std::vector<double> boundaries;
     for (int region = 0; region < 2; region++) {
         // Use nominal background MC yields, including after box open.
-        double boundary = Find_BDT_boundary(events.at(region), BDT_cuts.at(region), 1.0 / 3.0);
+        double boundary = Find_BDT_boundary(BDT_values[region], event_weights[region], BDT_cuts.at(region), 1.0 / 3.0);
         boundaries.push_back(boundary);
 
         double total = 0.0;
         double selected = 0.0;
-        for (const ABCDValidationEvent& event : events.at(region)) {
-            total += event.weight;
-            if (boundary < event.BDT) selected += event.weight;
+        for (int i = 0; i < BDT_values[region].size(); i++) {
+            total += event_weights[region].at(i);
+            if (boundary < BDT_values[region].at(i)) selected += event_weights[region].at(i);
         }
         printf("[ABCD boundary] region %d: BDT boundary=%.17g, below O_cut=%g, C+D=%g, target=%g\n", region + 1, boundary, total, selected, total / 3.0);
     }
     return boundaries;
 }
 
-inline std::vector<double> GetValidationBoundary(RooDataSet& data_, ABCDParameters parameters_) {
+inline std::vector<double> GetValidationBoundary(RooDataSet& data_, double BDT_cut_1_, double BDT_cut_2_, double deltaE_peak_, double deltaE_left_sigma_, double deltaE_right_sigma_, double M_peak_, double M_left_sigma_, double M_right_sigma_, double M_size_, double sideband_BDT_cut_1_, double sideband_BDT_cut_2_) {
     // Validation ends at the C/D lower boundary. A zero split temporarily selects its full range into A/B.
-    parameters_.validation_BDT_cut_1 = 0.0;
-    parameters_.validation_BDT_cut_2 = 0.0;
-    std::vector<std::vector<ABCDValidationEvent>> events(2);
+    double validation_BDT_cut_1_ = 0.0;
+    double validation_BDT_cut_2_ = 0.0;
+    std::vector<double> BDT_values[2];
+    std::vector<double> event_weights[2];
 
     for (int i = 0; i < data_.numEntries(); i++) {
         const RooArgSet* row = data_.get(i);
         std::vector<double> variables = { row->getRealValue("M"), row->getRealValue("deltaE"), row->getRealValue("BDT_1"), row->getRealValue("BDT_2") };
 
-        double bin = mapping_function_ABCD(variables, parameters_, true);
+        double bin = mapping_function_ABCD(variables, BDT_cut_1_, BDT_cut_2_, deltaE_peak_, deltaE_left_sigma_, deltaE_right_sigma_, M_peak_, M_left_sigma_, M_right_sigma_, M_size_, validation_BDT_cut_1_, validation_BDT_cut_2_, sideband_BDT_cut_1_, sideband_BDT_cut_2_, true);
         if (!std::isfinite(bin)) continue;
 
         int region = ((int)bin - 1) / 4;
@@ -651,23 +646,29 @@ inline std::vector<double> GetValidationBoundary(RooDataSet& data_, ABCDParamete
         if (!std::isfinite(weight) || weight < 0.0) throw std::runtime_error("[GetValidationBoundary] validation weights must be finite and non-negative");
         if (weight == 0.0) continue;
 
-        if(region == 0) events.at(region).push_back({ variables.at(2), weight });
-        else if (region == 1) events.at(region).push_back({ variables.at(3), weight });
+        if (region == 0) {
+            BDT_values[region].push_back(variables.at(2));
+            event_weights[region].push_back(weight);
+        }
+        else if (region == 1) {
+            BDT_values[region].push_back(variables.at(3));
+            event_weights[region].push_back(weight);
+        }
     }
 
-    std::vector<double> BDT_cuts = { parameters_.sideband_BDT_cut_1, parameters_.sideband_BDT_cut_2 };
+    std::vector<double> BDT_cuts = { sideband_BDT_cut_1_, sideband_BDT_cut_2_ };
     std::vector<double> boundaries;
 
     for (int region = 0; region < 2; region++) {
         // Balance nominal background MC yields, including after box open.
-        double boundary = Find_BDT_boundary(events.at(region), BDT_cuts.at(region), 0.5);
+        double boundary = Find_BDT_boundary(BDT_values[region], event_weights[region], BDT_cuts.at(region), 0.5);
         boundaries.push_back(boundary);
 
         double high = 0.0;
         double low = 0.0;
-        for (const ABCDValidationEvent& event : events.at(region)) {
-            if (event.BDT <= boundary) low += event.weight;
-            else high += event.weight;
+        for (int i = 0; i < BDT_values[region].size(); i++) {
+            if (BDT_values[region].at(i) <= boundary) low += event_weights[region].at(i);
+            else high += event_weights[region].at(i);
         }
         printf("[ABCD validation] region %d: BDT boundary=%.17g, A+B=%g, C+D=%g\n", region + 1, boundary, high, low);
     }
@@ -675,61 +676,57 @@ inline std::vector<double> GetValidationBoundary(RooDataSet& data_, ABCDParamete
     return boundaries;
 }
 
-struct FBDTResult {
-    double control_cut[2] = { NAN, NAN };
-    double target_eff[2] = { NAN, NAN };
-    double eff_MC[2] = { NAN, NAN };
-    double eff_data[2] = { NAN, NAN };
-    double ratio[2] = { NAN, NAN };
-    double stat_err[2] = { NAN, NAN };
-};
+inline void CalculateFBDTEfficiency(const TH1* MC_, const TH1* data_, double before_BDT_, double selected_yield_, int* upper_bin_, double* control_BDT_cut_, double* target_efficiency_, double* control_efficiency_MC_, double* control_efficiency_data_, double* efficiency_ratio_, double* efficiency_ratio_error_) {
+    *control_BDT_cut_ = NAN;
+    *target_efficiency_ = NAN;
+    *control_efficiency_MC_ = NAN;
+    *control_efficiency_data_ = NAN;
+    *efficiency_ratio_ = NAN;
+    *efficiency_ratio_error_ = NAN;
+    if (before_BDT_ <= 0.0) return;
 
-inline FBDTResult CalculateFBDTEfficiency(const TH1* MC_, const TH1* data_, double before_BDT_, double high_yield_, double low_yield_) {
-    FBDTResult result;
-    if (before_BDT_ <= 0.0) return result;
-
-    // match high and low efficiencies to nominal signal MC
-    result.target_eff[0] = high_yield_ / before_BDT_;
-    result.target_eff[1] = low_yield_ / before_BDT_;
-    const double total_MC = MC_->Integral();
-    if (total_MC <= 0.0) return result;
-
-    const double total_data = data_->Integral();
-    int upper_bin = MC_->GetNbinsX() + 1;
-    for (int i = 0; i < 2; i++) {
-        // high first, then low below the high cut
-        const double target = total_MC * result.target_eff[i];
-        double sum = 0.0, best_sum = 0.0;
-        int cut_bin = upper_bin;
-        for (int bin = upper_bin - 1; bin >= 1; bin--) {
-            sum += MC_->GetBinContent(bin);
-            if (std::fabs(sum - target) < std::fabs(best_sum - target)) {
-                best_sum = sum;
-                cut_bin = bin;
-            }
+    // match the nominal signal efficiency
+    *target_efficiency_ = selected_yield_ / before_BDT_;
+    double total_MC = MC_->Integral();
+    if (total_MC <= 0.0) return;
+    double total_data = data_->Integral();
+    double target = total_MC * *target_efficiency_;
+    double sum = 0.0;
+    double best_sum = 0.0;
+    int cut_bin = *upper_bin_;
+    for (int bin = *upper_bin_ - 1; bin >= 1; bin--) {
+        sum += MC_->GetBinContent(bin);
+        if (std::fabs(sum - target) < std::fabs(best_sum - target)) {
+            best_sum = sum;
+            cut_bin = bin;
         }
-        result.control_cut[i] = MC_->GetBinLowEdge(cut_bin);
-        const double pass_MC = (cut_bin < upper_bin) ? MC_->Integral(cut_bin, upper_bin - 1) : 0.0;
-        const double pass_data = (cut_bin < upper_bin) ? data_->Integral(cut_bin, upper_bin - 1) : 0.0;
-        result.eff_MC[i] = pass_MC / total_MC;
-        if (total_data > 0.0) result.eff_data[i] = pass_data / total_data;
-
-        // propagate the weighted bin errors to data/MC
-        if (result.eff_MC[i] > 0.0 && std::isfinite(result.eff_data[i])) {
-            const double ratio = result.eff_data[i] / result.eff_MC[i];
-            double variance = 0.0;
-            for (int bin = 1; bin <= MC_->GetNbinsX(); bin++) {
-                const double pass = (cut_bin <= bin && bin < upper_bin) ? 1.0 : 0.0;
-                const double err_data = (pass - result.eff_data[i]) * data_->GetBinError(bin) / total_data;
-                const double err_MC = (pass - result.eff_MC[i]) * MC_->GetBinError(bin) / total_MC;
-                variance += std::pow(err_data, 2) + std::pow(ratio * err_MC, 2);
-            }
-            result.ratio[i] = ratio;
-            result.stat_err[i] = std::sqrt(variance) / result.eff_MC[i];
-        }
-        upper_bin = cut_bin;
     }
-    return result;
+    *control_BDT_cut_ = MC_->GetBinLowEdge(cut_bin);
+    double pass_MC = 0.0;
+    double pass_data = 0.0;
+    if (cut_bin < *upper_bin_) {
+        pass_MC = MC_->Integral(cut_bin, *upper_bin_ - 1);
+        pass_data = data_->Integral(cut_bin, *upper_bin_ - 1);
+    }
+    *control_efficiency_MC_ = pass_MC / total_MC;
+    if (total_data > 0.0) *control_efficiency_data_ = pass_data / total_data;
+
+    // propagate the weighted bin errors
+    if (*control_efficiency_MC_ > 0.0 && std::isfinite(*control_efficiency_data_)) {
+        double ratio = *control_efficiency_data_ / *control_efficiency_MC_;
+        double variance = 0.0;
+        for (int bin = 1; bin <= MC_->GetNbinsX(); bin++) {
+            double pass = 0.0;
+            if (cut_bin <= bin && bin < *upper_bin_) pass = 1.0;
+            double err_data = (pass - *control_efficiency_data_) * data_->GetBinError(bin) / total_data;
+            double err_MC = (pass - *control_efficiency_MC_) * MC_->GetBinError(bin) / total_MC;
+            variance += std::pow(err_data, 2) + std::pow(ratio * err_MC, 2);
+        }
+        *efficiency_ratio_ = ratio;
+        *efficiency_ratio_error_ = std::sqrt(variance) / *control_efficiency_MC_;
+    }
+    *upper_bin_ = cut_bin;
 }
+
 
 #endif
