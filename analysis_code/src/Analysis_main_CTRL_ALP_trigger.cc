@@ -139,17 +139,9 @@ int main(int argc, char* argv[]) {
     loader.PrintInformation("========== 0.5 < M < 1.7 ==========");
     //loader.DrawTH2D("(E*E-px*px-py*py-pz*pz)^0.5", "deltaE", ";M [GeV];deltaE [GeV];", 50, 1.3, 1.9, 50, -0.9, 0.4, "M_deltaE_before_cut.png");
 
-    //loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_PrimarypionID_selection").c_str(), "", "");
-    loader.Cut("0.9 < first_muon_pionID");
-    loader.PrintInformation("========== 0.9 < pionID for leading muon ==========");
-
-    //loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_SecondarypionID_selection").c_str(), "", "");
-    loader.Cut("0.9 < second_muon_pionID");
-    loader.PrintInformation("========== 0.9 < pionID for secondary muon ==========");
-
     //loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_ThirdpionID_selection").c_str(), "", "");
-    loader.Cut("0.9 < third_muon_pionID");
-    loader.PrintInformation("========== 0.9 < pionID for third muon ==========");
+    loader.Cut("0.9 < extraInfo__boThreeMuon_pionID__bc");
+    loader.PrintInformation("========== 0.9 < pionID for bachelor muon ==========");
 
     //loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_SecondarymuonP_selection").c_str(), "", "");
     loader.Cut("0.3 < second_muon_p");
@@ -182,8 +174,8 @@ int main(int argc, char* argv[]) {
     loader.PrintInformation("========== missing Energy CMS > 0.0 GeV ==========");
 
     //loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_strict_M_deltaE_selection").c_str(), "", "");
-    loader.Cut("(0.8 < M) && (M < 1.0) && (deltaE > -0.3) && (deltaE < -0.1)");
-    loader.PrintInformation("========== (0.8 < M < 1.0) and (-0.3 < deltaE < -0.1) ==========");
+    loader.Cut("(0.85 < M) && (M < 0.95) && (deltaE > -0.3) && (deltaE < -0.1)");
+    loader.PrintInformation("========== (0.85 < M < 0.95) and (-0.3 < deltaE < -0.1) ==========");
 
     //loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_flighttime_cut").c_str(), "", "");
     loader.Cut("extraInfo__boALP_flightTime__bc > 0.0");
@@ -197,8 +189,8 @@ int main(int argc, char* argv[]) {
     loader.Cut("(extraInfo__boALP_M__bc > 0.487611) && (extraInfo__boALP_M__bc < 0.507611)");
     loader.PrintInformation("========== deltaM of KS0 < 0.01 GeV ==========");
 
-    loader.Cut("cosTBTO__bocleanMask__bc < 0.99");
-    loader.PrintInformation("========== cosTBTO < 0.99 ==========");
+    loader.Cut("cosTBTO__bocleanMask__bc < 0.98");
+    loader.PrintInformation("========== cosTBTO < 0.98 ==========");
 
     loader.Cut("missingEnergyOfEventCMS > 0.5");
     loader.PrintInformation("========== missing Energy CMS > 0.5 GeV ==========");
