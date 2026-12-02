@@ -247,17 +247,9 @@ if [[ $? -ne 0 ]]; then
 fi
 
 bash ${shell_DIR}/submitter_Analysis_trigger_SIGNAL_CTRL.sh
-if [[ $? -ne 0 ]]; then
-  echo "Failed to submit signal preparation for the control trigger study. Stopping the one touch analysis."
-  exit 1
-fi
 wait_job "TriggerInput"
 
 bash ${shell_DIR}/submitter_calculate_trigger_syst_SIGNAL.sh
-if [[ $? -ne 0 ]]; then
-  echo "Failed to submit signal trigger efficiency calculation. Stopping the one touch analysis."
-  exit 1
-fi
 wait_job "TriggerSignal"
 
 bash ${shell_DIR}/submitter_GetWeight_CTRL.sh
