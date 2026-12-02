@@ -8,21 +8,36 @@ get_params() {
   sort -u
 }
 
-mkdir -p "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL"
+submit_code() {
+  local Code=$1 # ex. ./bin/Calculate_trigger_syst_SIGNAL_CTRL_ALP
+  local VerName=$2 # ex. Alice
+  local InputDir=$3 # ex. before_trigger_selection
+  local OutputPath=$4 # ex. Trigger_SIGNAL
+  local SignalType=$5 # ex. ALP
+  local WeightPath=$6 # trigger weight path (CSV)
+  local TargetVar=$7 # trigger variables (separated by colon)
+  local ResolutionPath=$8 # M_deltaE directory
 
-get_params "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/${Signal_Type_nominal}/before_trigger_selection" | while read mass life A B; do
-  bsub -q l \
-  -J TriggerSignal \
-  -o "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/Trigger_${mass}_${life}_${A}_${B}.log" \
-  -e "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/Trigger_${mass}_${life}_${A}_${B}.err" \
-  "${Belle_tau_DIR}/analysis_code/bin/Calculate_trigger_syst_SIGNAL_CTRL_ALP" \
-  "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/${Signal_Type_nominal}/before_trigger_selection" \
-  "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
-  "${Trigger_syst_vars_STR}" \
-  "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL" \
-  "${nominal_analysis_DIR}/alpha_mass${mass}_life${life}_A${A}_B${B}_M_deltaE_result.txt" \
-  "${mass}" \
-  "${life}" \
-  "${A}" \
-  "${B}"
-done
+  mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}"
+
+  get_params "./${VerName}/${Analysis_VerName}/${OutputPath}/${SignalType}/${InputDir}" | while read mass life A B; do
+    bsub -q l \
+    -J TriggerSignal \
+    -o "./${VerName}/${Analysis_VerName}/${OutputPath}/Trigger_${mass}_${life}_${A}_${B}.log" \
+    -e "./${VerName}/${Analysis_VerName}/${OutputPath}/Trigger_${mass}_${life}_${A}_${B}.err" \
+    "${Code}" \
+    "./${VerName}/${Analysis_VerName}/${OutputPath}/${SignalType}/${InputDir}" \
+    "${WeightPath}" \
+    "${TargetVar}" \
+    "./${VerName}/${Analysis_VerName}/${OutputPath}" \
+    "${ResolutionPath}/alpha_mass${mass}_life${life}_A${A}_B${B}_M_deltaE_result.txt" \
+    "${mass}" \
+    "${life}" \
+    "${A}" \
+    "${B}"
+  done
+}
+
+
+code="${Belle_tau_DIR}/analysis_code/bin/Calculate_trigger_syst_SIGNAL_CTRL_ALP"
+submit_code "${code}" "${Analysis_Name}" "before_trigger_selection" "Trigger_SIGNAL" "${Signal_Type_nominal}" "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" "${Trigger_syst_vars_STR}" "${nominal_analysis_DIR}"

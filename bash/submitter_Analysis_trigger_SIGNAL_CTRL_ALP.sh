@@ -9,17 +9,19 @@ submit_analysis() {
   mkdir -p "${OutputPath}/log_before_trigger"
   mkdir -p "${OutputPath}/err_before_trigger"
 
-  for file in "${InputPath}"/*.root; do
-    filename=$(basename "$file" .root) # without path, without extension
-    bsub -q s \
-    -J TriggerInput \
-    -o "${OutputPath}/log_before_trigger/${filename}.log" \
-    -e "${OutputPath}/err_before_trigger/${filename}.err" \
-    "${Code}" \
-    "${InputPath}" \
-    "${filename}.root" \
-    "${OutputPath}" || return 1
-  done
+  if compgen -G "${InputPath}/*.root" > /dev/null; then
+    for file in "${InputPath}"/*.root; do
+      filename=$(basename "$file" .root) # without path, without extension
+      bsub -q s \
+      -J TriggerInput \
+      -o "${OutputPath}/log_before_trigger/${filename}.log" \
+      -e "${OutputPath}/err_before_trigger/${filename}.err" \
+      "${Code}" \
+      "${InputPath}" \
+      "${filename}.root" \
+      "${OutputPath}"
+    done
+  fi
 }
 
 code="${Belle_tau_DIR}/analysis_code/bin/Analysis_main_trigger_SIGNAL_CTRL_ALP"

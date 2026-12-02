@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string>
 #include <vector>
+#include <map>
 #include <format>
 #include <filesystem>
 
@@ -75,16 +76,33 @@ int main(int argc, char* argv[]) {
         columns.push_back(trigger_variables.at(i) + "_max");
     }
     std::vector<std::vector<double>> table = ReadCSVDoubleColumns(argv[2], columns);
-    std::vector<std::vector<double>> trigger_table(7);
-    for (int row = 0; row < table.at(0).size(); row++) {
-        if (table.at(7).at(row) != 0.5) continue;
-        if (!(table.at(8).at(row) <= 4.0 && 4.0 < table.at(9).at(row))) continue;
-        for (int i = 0; i < 7; i++) trigger_table.at(i).push_back(table.at(i).at(row));
+    std::map<std::string, std::vector<double>> trigger_columns;
+    for (int i = 0; i < columns.size(); i++) {
+        trigger_columns[columns.at(i)] = table.at(i);
+    }
+
+    std::vector<double> trigger_ratio_CDC;
+    std::vector<double> trigger_ratio_ECL;
+    std::vector<double> trigger_variance_CDC;
+    std::vector<double> trigger_variance_ECL;
+    std::vector<double> trigger_covariance_CDC_ECL;
+    std::vector<double> trigger_valid_weight;
+    std::vector<double> trigger_ratio_1ineff;
+    for (int row = 0; row < trigger_columns.at("r_CDC").size(); row++) {
+        if (trigger_columns.at("trigger_category_min").at(row) != 0.5) continue;
+        if (!(trigger_columns.at("sample_min").at(row) <= 4.0 && 4.0 < trigger_columns.at("sample_max").at(row))) continue;
+        trigger_ratio_CDC.push_back(trigger_columns.at("r_CDC").at(row));
+        trigger_ratio_ECL.push_back(trigger_columns.at("r_ECL").at(row));
+        trigger_variance_CDC.push_back(trigger_columns.at("variance_CDC").at(row));
+        trigger_variance_ECL.push_back(trigger_columns.at("variance_ECL").at(row));
+        trigger_covariance_CDC_ECL.push_back(trigger_columns.at("covariance_CDC_ECL").at(row));
+        trigger_valid_weight.push_back(trigger_columns.at("valid_weight").at(row));
+        trigger_ratio_1ineff.push_back(trigger_columns.at("weight_1ineff").at(row));
         std::vector<double> bin_min;
         std::vector<double> bin_max;
         for (int i = 0; i < trigger_variables.size(); i++) {
-            bin_min.push_back(table.at(10 + 2 * i).at(row));
-            bin_max.push_back(table.at(11 + 2 * i).at(row));
+            bin_min.push_back(trigger_columns.at(trigger_variables.at(i) + "_min").at(row));
+            bin_max.push_back(trigger_columns.at(trigger_variables.at(i) + "_max").at(row));
         }
         trigger_bin_min.push_back(bin_min);
         trigger_bin_max.push_back(bin_max);
@@ -183,10 +201,10 @@ int main(int argc, char* argv[]) {
         double ratio_1ineff = 1.0;
         bool valid = false;
         if (bin > 0) {
-            ratio_CDC = trigger_table.at(0).at(bin - 1);
-            ratio_ECL = trigger_table.at(1).at(bin - 1);
-            ratio_1ineff = trigger_table.at(6).at(bin - 1);
-            valid = trigger_table.at(5).at(bin - 1) > 0.5;
+            ratio_CDC = trigger_ratio_CDC.at(bin - 1);
+            ratio_ECL = trigger_ratio_ECL.at(bin - 1);
+            ratio_1ineff = trigger_ratio_1ineff.at(bin - 1);
+            valid = trigger_valid_weight.at(bin - 1) > 0.5;
         }
         for (int category = 0; category < 4; category++) {
             double yield = signal_categories.GetBinContent(bin + 1, category + 1);
@@ -229,13 +247,13 @@ int main(int argc, char* argv[]) {
         double covariance = 0.0;
         int valid_weight = 0;
         if (bin > 0) {
-            ratio_CDC = trigger_table.at(0).at(bin - 1);
-            ratio_ECL = trigger_table.at(1).at(bin - 1);
-            variance_CDC = trigger_table.at(2).at(bin - 1);
-            variance_ECL = trigger_table.at(3).at(bin - 1);
-            covariance = trigger_table.at(4).at(bin - 1);
-            if (trigger_table.at(5).at(bin - 1) > 0.5) valid_weight = 1;
-            ratio_1ineff = trigger_table.at(6).at(bin - 1);
+            ratio_CDC = trigger_ratio_CDC.at(bin - 1);
+            ratio_ECL = trigger_ratio_ECL.at(bin - 1);
+            variance_CDC = trigger_variance_CDC.at(bin - 1);
+            variance_ECL = trigger_variance_ECL.at(bin - 1);
+            covariance = trigger_covariance_CDC_ECL.at(bin - 1);
+            if (trigger_valid_weight.at(bin - 1) > 0.5) valid_weight = 1;
+            ratio_1ineff = trigger_ratio_1ineff.at(bin - 1);
         }
         double n00 = signal_categories.GetBinContent(bin + 1, 1);
         double n01 = signal_categories.GetBinContent(bin + 1, 2);
