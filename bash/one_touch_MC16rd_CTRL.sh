@@ -250,7 +250,7 @@ fi
 bash ${shell_DIR}/submitter_Analysis_trigger_SIGNAL_CTRL.sh
 wait_job "TriggerInput"
 
-bash ${shell_DIR}/submitter_calculate_trigger_syst_SIGNAL.sh
+bash ${shell_DIR}/submitter_calculate_trigger_syst_SIGNAL_CTRL.sh
 wait_job "TriggerSignal"
 
 bash ${shell_DIR}/submitter_GetWeight_CTRL.sh

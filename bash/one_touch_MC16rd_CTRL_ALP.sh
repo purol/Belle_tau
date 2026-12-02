@@ -248,7 +248,7 @@ fi
 bash ${shell_DIR}/submitter_Analysis_trigger_SIGNAL_CTRL_ALP.sh
 wait_job "TriggerInput"
 
-bash ${shell_DIR}/submitter_calculate_trigger_syst_SIGNAL_ALP.sh
+bash ${shell_DIR}/submitter_calculate_trigger_syst_SIGNAL_CTRL_ALP.sh
 wait_job "TriggerSignal"
 
 bash ${shell_DIR}/submitter_GetWeight_CTRL_ALP.sh

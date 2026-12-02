@@ -15,7 +15,7 @@ get_params "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/${Signal_Type_
   -J TriggerSignal \
   -o "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/Trigger_${mass}_${life}_${A}_${B}.log" \
   -e "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/Trigger_${mass}_${life}_${A}_${B}.err" \
-  "${Belle_tau_DIR}/analysis_code/bin/Calculate_trigger_syst_SIGNAL_ALP" \
+  "${Belle_tau_DIR}/analysis_code/bin/Calculate_trigger_syst_SIGNAL_CTRL_ALP" \
   "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/${Signal_Type_nominal}/before_trigger_selection" \
   "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
   "${Trigger_syst_vars_STR}" \
