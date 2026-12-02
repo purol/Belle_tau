@@ -5,11 +5,6 @@ submit_analysis() {
   local InputPath=$2 # signal Ntuple path
   local OutputPath=$3 # output path under CTRL or CTRL_ALP
 
-  if ! compgen -G "${InputPath}/*.root" > /dev/null; then
-    echo "No signal Ntuple found: ${InputPath}"
-    return 1
-  fi
-
   mkdir -p "${OutputPath}/before_trigger_selection"
   mkdir -p "${OutputPath}/log_before_trigger"
   mkdir -p "${OutputPath}/err_before_trigger"
@@ -28,4 +23,4 @@ submit_analysis() {
 }
 
 code="${Belle_tau_DIR}/analysis_code/bin/Analysis_main_ALP_before_trigger"
-submit_analysis "${code}" "${Trigger_signal_Ntuple_DIR}" "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/${ALP_Type}"
+submit_analysis "${code}" "${Trigger_signal_Ntuple_DIR}" "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/${Signal_Type_nominal}"

@@ -1,15 +1,5 @@
 #!/bin/bash
 
-if ! compgen -G "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/${Signal_Type_nominal}/before_trigger_selection/*.root" > /dev/null; then
-  echo "No signal sample before trigger selection. Run submitter_Analysis_trigger_SIGNAL_CTRL.sh first."
-  exit 1
-fi
-
-if [[ ! -s "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" ]]; then
-  echo "TriggerSyst.csv is required. Run the CTRL trigger analysis first."
-  exit 1
-fi
-
 mkdir -p "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL"
 
 bsub -q l \

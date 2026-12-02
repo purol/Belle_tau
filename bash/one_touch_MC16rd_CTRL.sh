@@ -86,7 +86,8 @@ input_variables_two=(
 ) # list of input variables for the region 2
 
 export FBDT_weight_DIR="/home/belle2/junewoo/storage_ghi/tau_Analysis/Yuugi/MC16ri/v000" # FBDT weight file path
-export Trigger_signal_Ntuple_DIR="/home/belle2/junewoo/storage_ghi/tau_Ntuple/Yuugi/SIGNAL/MC16rd" # signal Ntuple for trigger study in CTRL
+export Signal_Type_nominal="SIGNAL" # nominal prompt signal sample
+export Trigger_signal_Ntuple_DIR="/home/belle2/junewoo/storage_ghi/tau_Ntuple/Yuugi/${Signal_Type_nominal}/MC16rd" # signal Ntuple for trigger study in CTRL
 export nominal_analysis_DIR="/home/belle2/junewoo/storage_ghi/tau_Analysis/Yuugi/MC16rd/v000" # nominal tau->mumumu analysis path
 export CTRL_trigger_analysis_DIR="/home/belle2/junewoo/storage_ghi/tau_Analysis/Yuugi_CTRL_trigger/MC16rd/v000" # CTRL_trigger analysis path
 export Weight_candidate_vars=(
