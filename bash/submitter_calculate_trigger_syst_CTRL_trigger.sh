@@ -32,6 +32,7 @@ submit_code() {
   "${TargetVar}" \
   "${TargetBinning}"
 
+  sleep 1.0s
 }
 
 
