@@ -1,7 +1,7 @@
 #!/bin/bash
 
-if ! compgen -G "${nominal_analysis_DIR}/${Signal_Type_nominal}/before_trigger_selection/*.root" > /dev/null; then
-  echo "No signal sample before trigger selection. Run the nominal Analysis submitter first."
+if ! compgen -G "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/${Signal_Type_nominal}/before_trigger_selection/*.root" > /dev/null; then
+  echo "No signal sample before trigger selection. Run submitter_Analysis_trigger_SIGNAL_CTRL.sh first."
   exit 1
 fi
 
@@ -17,7 +17,7 @@ bsub -q l \
 -o "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/Trigger.log" \
 -e "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/Trigger.err" \
 "${Belle_tau_DIR}/analysis_code/bin/Calculate_trigger_syst_SIGNAL" \
-"${nominal_analysis_DIR}/${Signal_Type_nominal}/before_trigger_selection" \
+"./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL/${Signal_Type_nominal}/before_trigger_selection" \
 "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
 "${Trigger_syst_vars_STR}" \
 "./${Analysis_Name}/${Analysis_VerName}/Trigger_SIGNAL" \

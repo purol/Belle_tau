@@ -80,33 +80,3 @@ for Type in "${Types[@]}"; do
     submit_logger ${code} ${Analysis_Name} ${Type}
     sleep 1.0s
 done
-submit_before_trigger() {
-  local Code=$1 # ex. ./bin/Analysis_main
-  local VerName=$2 # ex. Alice
-  local SampleName=$3 # ex. MUMUTAUTAU
-
-  mkdir -p "./${VerName}/${Analysis_VerName}/${SampleName}"
-
-  mkdir -p "./${VerName}/${Analysis_VerName}/${SampleName}/before_trigger_selection"
-  mkdir -p "./${VerName}/${Analysis_VerName}/${SampleName}/log_before_trigger"
-  mkdir -p "./${VerName}/${Analysis_VerName}/${SampleName}/err_before_trigger"
-
-  if compgen -G "${Ntuple_DIR}/${VerName}/${SampleName}/${MC_version}/*.root" > /dev/null; then
-    for file in "${Ntuple_DIR}/${VerName}/${SampleName}/${MC_version}"/*.root; do
-      filename=$(basename "$file" .root) # without path, without extension
-      bsub -q s \
-      -J Analyze \
-      -o "./${VerName}/${Analysis_VerName}/${SampleName}/log_before_trigger/${filename}_${SampleName}_${VerName}_${Analysis_VerName}.log" \
-      -e "./${VerName}/${Analysis_VerName}/${SampleName}/err_before_trigger/${filename}_${SampleName}_${VerName}_${Analysis_VerName}.err" \
-      ${Code} \
-      "${Ntuple_DIR}/${VerName}/${SampleName}/${MC_version}" \
-      "${filename}.root" \
-      "./${VerName}/${Analysis_VerName}/${SampleName}"
-    done
-  fi
-
-}
-
-
-code="${Belle_tau_DIR}/analysis_code/bin/Analysis_main_before_trigger"
-submit_before_trigger "${code}" "${Analysis_Name}" "${Signal_Type}"

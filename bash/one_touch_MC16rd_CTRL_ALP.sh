@@ -84,6 +84,7 @@ input_variables_two=(
 ) # list of input variables for the region 2
 
 export FBDT_weight_DIR="/home/belle2/junewoo/storage_ghi/tau_Analysis/Yuugi_ALP/MC16ri/v000" # FBDT weight file path
+export Trigger_signal_Ntuple_DIR="/home/belle2/junewoo/storage_ghi/tau_Ntuple/Yuugi/${ALP_Type}/${MC_version}" # signal Ntuple for trigger study in CTRL
 export nominal_analysis_DIR="/home/belle2/junewoo/storage_ghi/tau_Analysis/Yuugi_ALP/MC16rd/v000" # nominal tau->mumumu analysis path
 export CTRL_trigger_analysis_DIR="/home/belle2/junewoo/storage_ghi/tau_Analysis/Yuugi_CTRL_ALP_trigger/MC16rd/v000" # CTRL_ALP_trigger analysis path
 export Weight_candidate_vars=(
@@ -242,6 +243,13 @@ if [[ $? -ne 0 ]]; then
   echo "Unsuccessful logs found. Stopping the one touch analysis."
   exit 1
 fi
+
+bash ${shell_DIR}/submitter_Analysis_trigger_SIGNAL_CTRL_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Failed to submit signal preparation for the control trigger study. Stopping the one touch analysis."
+  exit 1
+fi
+wait_job "TriggerInput"
 
 bash ${shell_DIR}/submitter_calculate_trigger_syst_SIGNAL_ALP.sh
 if [[ $? -ne 0 ]]; then
