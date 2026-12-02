@@ -178,19 +178,9 @@ int main(int argc, char* argv[]) {
     TH2D* eff_trigger_1ineff_MC = new TH2D("eff_trigger_1ineff_MC", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
     TH2D* eff_trigger_1ineff_data = new TH2D("eff_trigger_1ineff_data", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
 
-    // data/MC ratio
-    TH2D* weight_trigger_1ineff = new TH2D("weight_trigger_1ineff", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
-    TH2D* closure_weight_syst_err = new TH2D("closure_weight_syst_err", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
-    TH2D* valid_weight = new TH2D("valid_weight", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
-
-    // MC closure
-    TH2D* closure_MC = new TH2D("closure_MC", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
-    TH2D* valid_method = new TH2D("valid_method", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
-
     // category yields and sum of squared weights
     std::vector<TH2D*> category_histograms = { hist_00_MC, hist_01_MC, hist_10_MC, hist_11_MC, hist_01_data, hist_10_data, hist_11_data };
     for (int i = 0; i < category_histograms.size(); i++) category_histograms.at(i)->Sumw2();
-
 
     // trigger category correction
     TH2D* r_CDC = new TH2D("r_CDC", histogram_title.c_str(), nbins1, min1, max1, nbins2, min2, max2);
@@ -205,18 +195,8 @@ int main(int argc, char* argv[]) {
     weight_ECL_only->Sumw2();
     TH2D* weight_both = new TH2D("weight_both", histogram_title.c_str(), nbins1, min1, max1, nbins2, min2, max2);
     weight_both->Sumw2();
-    TH2D* eff_trigger_corrected = new TH2D("eff_trigger_corrected", histogram_title.c_str(), nbins1, min1, max1, nbins2, min2, max2);
-    eff_trigger_corrected->Sumw2();
-    TH2D* eff_trigger_corrected_1ineff = new TH2D("eff_trigger_corrected_1ineff", histogram_title.c_str(), nbins1, min1, max1, nbins2, min2, max2);
-    eff_trigger_corrected_1ineff->Sumw2();
-    TH2D* eff_trigger_syst_err = new TH2D("eff_trigger_syst_err", histogram_title.c_str(), nbins1, min1, max1, nbins2, min2, max2);
-    eff_trigger_syst_err->Sumw2();
-    TH2D* relative_trigger_syst_err = new TH2D("relative_trigger_syst_err", histogram_title.c_str(), nbins1, min1, max1, nbins2, min2, max2);
-    relative_trigger_syst_err->Sumw2();
     TH2D* valid_category_weight = new TH2D("valid_category_weight", histogram_title.c_str(), nbins1, min1, max1, nbins2, min2, max2);
     valid_category_weight->Sumw2();
-    TH2D* valid_category_syst = new TH2D("valid_category_syst", histogram_title.c_str(), nbins1, min1, max1, nbins2, min2, max2);
-    valid_category_syst->Sumw2();
 
     // define conditions
     std::string ECL_pass = "(0.5 < ifNANgiveX__boL1PSNM__bohie__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml6__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml7__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml8__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml9__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml10__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml12__bc__cm__mi1__bc)";
@@ -350,7 +330,6 @@ int main(int argc, char* argv[]) {
     for (int ix = 1; ix <= nbins1; ++ix) {
         for (int iy = 1; iy <= nbins2; ++iy) {
             const int bin = eff_trigger_MC->GetBin(ix, iy);
-            std::vector<double> derivatives_MC(3, 0.0);
 
             // get 1-inefficiency estimates
             for (int i = 0; i < efficiencies.size(); i++) {
@@ -383,62 +362,8 @@ int main(int argc, char* argv[]) {
 
                 efficiencies.at(i)->SetBinContent(bin, eff);
                 efficiencies.at(i)->SetBinError(bin, std::sqrt(var_eff));
-                if (i == 0) derivatives_MC = { derivative_01, derivative_10, derivative_11 };
             }
 
-            const double eff_MC = eff_trigger_1ineff_MC->GetBinContent(bin);
-            const double eff_data = eff_trigger_1ineff_data->GetBinContent(bin);
-            const double eff_true_MC = eff_trigger_MC->GetBinContent(bin);
-
-            // get MC closure
-            closure_MC->SetBinContent(bin, -1.0);
-            closure_MC->SetBinError(bin, 0.0);
-            if (eff_MC > 0.0 && eff_true_MC >= 0.0) {
-                const double total = hist_00_MC->GetBinContent(bin) + hist_01_MC->GetBinContent(bin) + hist_10_MC->GetBinContent(bin) + hist_11_MC->GetBinContent(bin);
-                const double closure = eff_true_MC / eff_MC;
-                const double var_00 = std::pow(hist_00_MC->GetBinError(bin), 2);
-                const double var_01 = std::pow(hist_01_MC->GetBinError(bin), 2);
-                const double var_10 = std::pow(hist_10_MC->GetBinError(bin), 2);
-                const double var_11 = std::pow(hist_11_MC->GetBinError(bin), 2);
-
-                // true and estimated efficiencies use the same MC events
-                const double derivative_00 = -eff_true_MC / (total * eff_MC);
-                const double derivative_01 = ((1.0 - eff_true_MC) / total - closure * derivatives_MC.at(0)) / eff_MC;
-                const double derivative_10 = ((1.0 - eff_true_MC) / total - closure * derivatives_MC.at(1)) / eff_MC;
-                const double derivative_11 = ((1.0 - eff_true_MC) / total - closure * derivatives_MC.at(2)) / eff_MC;
-                const double var_closure = derivative_00 * derivative_00 * var_00 + derivative_01 * derivative_01 * var_01 + derivative_10 * derivative_10 * var_10 + derivative_11 * derivative_11 * var_11;
-                if (std::isfinite(closure) && std::isfinite(var_closure)) {
-                    closure_MC->SetBinContent(bin, closure);
-                    closure_MC->SetBinError(bin, std::sqrt(var_closure));
-                }
-            }
-
-            // just set weight = 1 for invalid bins
-            weight_trigger_1ineff->SetBinContent(bin, 1.0);
-            weight_trigger_1ineff->SetBinError(bin, 0.0);
-            closure_weight_syst_err->SetBinContent(bin, 0.0);
-            closure_weight_syst_err->SetBinError(bin, 0.0);
-            valid_weight->SetBinContent(bin, 0.0);
-            valid_method->SetBinContent(bin, 0.0);
-            if (!(eff_MC > 0.0 && eff_data >= 0.0)) continue;
-
-            // get data/MC ratio
-            const double weight = eff_data / eff_MC;
-            const double var_weight = (std::pow(eff_trigger_1ineff_data->GetBinError(bin), 2) + weight * weight * std::pow(eff_trigger_1ineff_MC->GetBinError(bin), 2)) / (eff_MC * eff_MC);
-            if (!std::isfinite(weight) || !std::isfinite(var_weight)) continue;
-
-            weight_trigger_1ineff->SetBinContent(bin, weight);
-            weight_trigger_1ineff->SetBinError(bin, std::sqrt(var_weight));
-            valid_weight->SetBinContent(bin, 1.0);
-
-            // keep the 1-inefficiency MC closure for comparison
-            const double closure = closure_MC->GetBinContent(bin);
-            if (closure < 0.0) continue;
-            const double syst_err = std::fabs(weight * (closure - 1.0));
-            if (!std::isfinite(syst_err)) continue;
-
-            closure_weight_syst_err->SetBinContent(bin, syst_err);
-            valid_method->SetBinContent(bin, 1.0);
         }
     }
 
@@ -453,9 +378,7 @@ int main(int argc, char* argv[]) {
             double variance_CDC;
             double variance_ECL;
             double covariance;
-            std::vector<double> derivative_CDC;
-            std::vector<double> derivative_ECL;
-            bool valid = CalculateTriggerRatios(yields, variances, &ratio_CDC, &ratio_ECL, &variance_CDC, &variance_ECL, &covariance, &derivative_CDC, &derivative_ECL);
+            bool valid = CalculateTriggerRatios(yields, variances, &ratio_CDC, &ratio_ECL, &variance_CDC, &variance_ECL, &covariance);
 
             // use an uncorrected OR selection when the measurement is invalid
             r_CDC->SetBinContent(bin, 1.0);
@@ -463,8 +386,6 @@ int main(int argc, char* argv[]) {
             weight_CDC_only->SetBinContent(bin, 1.0);
             weight_ECL_only->SetBinContent(bin, 1.0);
             weight_both->SetBinContent(bin, 1.0);
-            eff_trigger_corrected->SetBinContent(bin, -1.0);
-            eff_trigger_corrected_1ineff->SetBinContent(bin, -1.0);
             if (!valid) continue;
 
             r_CDC->SetBinContent(bin, ratio_CDC);
@@ -480,31 +401,8 @@ int main(int argc, char* argv[]) {
             weight_both->SetBinContent(bin, both_weight);
             weight_both->SetBinError(bin, std::sqrt(GetTriggerCategoryVariance(3, ratio_CDC, ratio_ECL, variance_CDC, variance_ECL, covariance)));
 
-            double total = yields.at(0) + yields.at(1) + yields.at(2) + yields.at(3);
-            double efficiency = (yields.at(1) * ratio_CDC + yields.at(2) * ratio_ECL + yields.at(3) * both_weight) / total;
-            double derivative_ratio_CDC = (yields.at(1) + yields.at(3) * (1.0 - ratio_ECL)) / total;
-            double derivative_ratio_ECL = (yields.at(2) + yields.at(3) * (1.0 - ratio_CDC)) / total;
-            double variance_efficiency = 0.0;
-            for (int i = 0; i < 7; i++) {
-                // the ratios and category fractions use the same control MC
-                double derivative = derivative_ratio_CDC * derivative_CDC.at(i) + derivative_ratio_ECL * derivative_ECL.at(i);
-                if (i < 4) derivative += (GetTriggerCategoryWeight(i, ratio_CDC, ratio_ECL) - efficiency) / total;
-                variance_efficiency += derivative * derivative * variances.at(i);
-            }
-            if (!std::isfinite(efficiency) || !std::isfinite(variance_efficiency)) continue;
-            eff_trigger_corrected->SetBinContent(bin, efficiency);
-            eff_trigger_corrected->SetBinError(bin, std::sqrt(variance_efficiency));
             valid_category_weight->SetBinContent(bin, 1.0);
-            if (valid_weight->GetBinContent(bin) > 0.5) {
-                eff_trigger_corrected_1ineff->SetBinContent(bin, eff_trigger_MC->GetBinContent(bin) * weight_trigger_1ineff->GetBinContent(bin));
-            }
 
-            // absolute efficiency change, not the 1-inefficiency MC closure
-            double syst_err = std::fabs(efficiency - eff_trigger_MC->GetBinContent(bin));
-            eff_trigger_syst_err->SetBinContent(bin, syst_err);
-            if (efficiency == 0.0) continue;
-            relative_trigger_syst_err->SetBinContent(bin, syst_err / std::fabs(efficiency));
-            valid_category_syst->SetBinContent(bin, 1.0);
         }
     }
 
@@ -518,24 +416,23 @@ int main(int argc, char* argv[]) {
         printf("Cannot open output file.\n");
         return 1;
     }
-    fprintf(fp, "sample_min,sample_max,trigger_category_min,trigger_category_max,weight,weight_stat_err,weight_syst_err,valid_weight,valid_method,r_CDC,r_ECL,variance_CDC,variance_ECL,covariance_CDC_ECL,eff_MC_absolute,eff_corrected,eff_syst_err,relative_syst_err,weight_1ineff,eff_corrected_1ineff,eff_1ineff_MC,eff_1ineff_data,%s_min,%s_max,%s_min,%s_max", used_variables.at(0).c_str(), used_variables.at(0).c_str(), used_variables.at(1).c_str(), used_variables.at(1).c_str());
+    fprintf(fp, "sample_min,sample_max,trigger_category_min,trigger_category_max,weight,weight_stat_err,valid_weight,r_CDC,r_ECL,variance_CDC,variance_ECL,covariance_CDC_ECL,eff_MC_absolute,eff_1ineff_MC,eff_1ineff_data,%s_min,%s_max,%s_min,%s_max", used_variables.at(0).c_str(), used_variables.at(0).c_str(), used_variables.at(1).c_str(), used_variables.at(1).c_str());
     for (int ix = 1; ix <= nbins1; ix++) {
         for (int iy = 1; iy <= nbins2; iy++) {
             int bin = eff_trigger_MC->GetBin(ix, iy);
             for (int category = 0; category < 4; category++) {
                 double weight = GetTriggerCategoryWeight(category, r_CDC->GetBinContent(bin), r_ECL->GetBinContent(bin));
                 double variance = GetTriggerCategoryVariance(category, r_CDC->GetBinContent(bin), r_ECL->GetBinContent(bin), std::pow(r_CDC->GetBinError(bin), 2), std::pow(r_ECL->GetBinError(bin), 2), covariance_CDC_ECL->GetBinContent(bin));
-                double syst_err = std::fabs(weight) * relative_trigger_syst_err->GetBinContent(bin);
-                fprintf(fp, "\n%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%.0f,%.0f", sample_min, sample_max, category - 0.5, category + 0.5, weight, std::sqrt(variance), syst_err, valid_category_weight->GetBinContent(bin), valid_category_syst->GetBinContent(bin));
+                fprintf(fp, "\n%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%.0f", sample_min, sample_max, category - 0.5, category + 0.5, weight, std::sqrt(variance), valid_category_weight->GetBinContent(bin));
                 fprintf(fp, ",%.17g,%.17g,%.17g,%.17g,%.17g", r_CDC->GetBinContent(bin), r_ECL->GetBinContent(bin), std::pow(r_CDC->GetBinError(bin), 2), std::pow(r_ECL->GetBinError(bin), 2), covariance_CDC_ECL->GetBinContent(bin));
-                fprintf(fp, ",%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g", eff_trigger_MC->GetBinContent(bin), eff_trigger_corrected->GetBinContent(bin), eff_trigger_syst_err->GetBinContent(bin), relative_trigger_syst_err->GetBinContent(bin), weight_trigger_1ineff->GetBinContent(bin), eff_trigger_corrected_1ineff->GetBinContent(bin), eff_trigger_1ineff_MC->GetBinContent(bin), eff_trigger_1ineff_data->GetBinContent(bin));
+                fprintf(fp, ",%.17g,%.17g,%.17g", eff_trigger_MC->GetBinContent(bin), eff_trigger_1ineff_MC->GetBinContent(bin), eff_trigger_1ineff_data->GetBinContent(bin));
                 fprintf(fp, ",%.17g,%.17g", eff_trigger_MC->GetXaxis()->GetBinLowEdge(ix), eff_trigger_MC->GetXaxis()->GetBinUpEdge(ix));
                 fprintf(fp, ",%.17g,%.17g", eff_trigger_MC->GetYaxis()->GetBinLowEdge(iy), eff_trigger_MC->GetYaxis()->GetBinUpEdge(iy));
             }
         }
     }
     // neither trigger fired, also outside the measured kinematic range
-    fprintf(fp, "\n3.5,4.5,-0.5,0.5,0,0,0,0,0,1,1,0,0,0,-1,-1,0,0,1,-1,-1,-1,-1e300,1e300,-1e300,1e300");
+    fprintf(fp, "\n3.5,4.5,-0.5,0.5,0,0,0,1,1,0,0,0,-1,-1,-1,-1e300,1e300,-1e300,1e300");
     fclose(fp);
 
     // save histograms
@@ -549,23 +446,13 @@ int main(int argc, char* argv[]) {
     eff_trigger_MC->Write();
     eff_trigger_1ineff_MC->Write();
     eff_trigger_1ineff_data->Write();
-    weight_trigger_1ineff->Write();
-    closure_weight_syst_err->Write();
-    closure_MC->Write();
-    valid_weight->Write();
-    valid_method->Write();
     r_CDC->Write();
     r_ECL->Write();
     covariance_CDC_ECL->Write();
     weight_CDC_only->Write();
     weight_ECL_only->Write();
     weight_both->Write();
-    eff_trigger_corrected->Write();
-    eff_trigger_corrected_1ineff->Write();
-    eff_trigger_syst_err->Write();
-    relative_trigger_syst_err->Write();
     valid_category_weight->Write();
-    valid_category_syst->Write();
     file->Close();
     delete file;
 
@@ -613,42 +500,6 @@ int main(int argc, char* argv[]) {
     c_eff_trigger_1ineff_data->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_trigger_1ineff_data.png").c_str());
     delete c_eff_trigger_1ineff_data;
 
-    // trigger data/MC ratio
-    TCanvas* c_weight_trigger_1ineff = new TCanvas("c_weight_trigger_1ineff", "", 900, 800);
-    c_weight_trigger_1ineff->cd();
-    c_weight_trigger_1ineff->SetRightMargin(0.18);
-    c_weight_trigger_1ineff->SetFillColor(0);
-    c_weight_trigger_1ineff->SetFrameFillColor(0);
-    weight_trigger_1ineff->SetStats(false);
-    weight_trigger_1ineff->GetZaxis()->SetTitle("Trigger data/MC ratio");
-    DrawValidTH2D(weight_trigger_1ineff, valid_weight);
-    c_weight_trigger_1ineff->SaveAs((std::string(argv[5]) + "/" + plot_name + "_weight_trigger_1ineff.png").c_str());
-    delete c_weight_trigger_1ineff;
-
-    // MC closure
-    TCanvas* c_closure_MC = new TCanvas("c_closure_MC", "", 900, 800);
-    c_closure_MC->cd();
-    c_closure_MC->SetRightMargin(0.18);
-    c_closure_MC->SetFillColor(0);
-    c_closure_MC->SetFrameFillColor(0);
-    closure_MC->SetStats(false);
-    closure_MC->GetZaxis()->SetTitle("True / 1-inefficiency efficiency");
-    DrawValidTH2D(closure_MC);
-    c_closure_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_closure_MC.png").c_str());
-    delete c_closure_MC;
-
-    // 1-inefficiency closure comparison
-    TCanvas* c_closure_weight_syst_err = new TCanvas("c_closure_weight_syst_err", "", 900, 800);
-    c_closure_weight_syst_err->cd();
-    c_closure_weight_syst_err->SetRightMargin(0.18);
-    c_closure_weight_syst_err->SetFillColor(0);
-    c_closure_weight_syst_err->SetFrameFillColor(0);
-    closure_weight_syst_err->SetStats(false);
-    closure_weight_syst_err->GetZaxis()->SetTitle("1-inefficiency closure difference on weight");
-    DrawValidTH2D(closure_weight_syst_err, valid_method);
-    c_closure_weight_syst_err->SaveAs((std::string(argv[5]) + "/" + plot_name + "_closure_weight_syst_err.png").c_str());
-    delete c_closure_weight_syst_err;
-
     // r CDC
     TCanvas* c_r_CDC = new TCanvas("c_r_CDC", "", 900, 800);
     c_r_CDC->cd();
@@ -675,42 +526,6 @@ int main(int argc, char* argv[]) {
     DrawValidTH2D(weight_both, valid_category_weight);
     c_weight_both->SaveAs((std::string(argv[5]) + "/" + plot_name + "_weight_both" + ".png").c_str());
     delete c_weight_both;
-
-    // eff trigger corrected
-    TCanvas* c_eff_trigger_corrected = new TCanvas("c_eff_trigger_corrected", "", 900, 800);
-    c_eff_trigger_corrected->cd();
-    c_eff_trigger_corrected->SetRightMargin(0.18);
-    eff_trigger_corrected->SetStats(false);
-    DrawValidTH2D(eff_trigger_corrected, valid_category_weight);
-    c_eff_trigger_corrected->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_trigger_corrected" + ".png").c_str());
-    delete c_eff_trigger_corrected;
-
-    // eff trigger corrected 1ineff
-    TCanvas* c_eff_trigger_corrected_1ineff = new TCanvas("c_eff_trigger_corrected_1ineff", "", 900, 800);
-    c_eff_trigger_corrected_1ineff->cd();
-    c_eff_trigger_corrected_1ineff->SetRightMargin(0.18);
-    eff_trigger_corrected_1ineff->SetStats(false);
-    DrawValidTH2D(eff_trigger_corrected_1ineff, valid_category_weight);
-    c_eff_trigger_corrected_1ineff->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_trigger_corrected_1ineff" + ".png").c_str());
-    delete c_eff_trigger_corrected_1ineff;
-
-    // eff trigger syst err
-    TCanvas* c_eff_trigger_syst_err = new TCanvas("c_eff_trigger_syst_err", "", 900, 800);
-    c_eff_trigger_syst_err->cd();
-    c_eff_trigger_syst_err->SetRightMargin(0.18);
-    eff_trigger_syst_err->SetStats(false);
-    DrawValidTH2D(eff_trigger_syst_err, valid_category_weight);
-    c_eff_trigger_syst_err->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_trigger_syst_err" + ".png").c_str());
-    delete c_eff_trigger_syst_err;
-
-    // relative trigger syst err
-    TCanvas* c_relative_trigger_syst_err = new TCanvas("c_relative_trigger_syst_err", "", 900, 800);
-    c_relative_trigger_syst_err->cd();
-    c_relative_trigger_syst_err->SetRightMargin(0.18);
-    relative_trigger_syst_err->SetStats(false);
-    DrawValidTH2D(relative_trigger_syst_err, valid_category_syst);
-    c_relative_trigger_syst_err->SaveAs((std::string(argv[5]) + "/" + plot_name + "_relative_trigger_syst_err" + ".png").c_str());
-    delete c_relative_trigger_syst_err;
 
     return 0;
 }
