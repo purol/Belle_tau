@@ -19,6 +19,10 @@ export Signal_Type="pipipinu" # name of directories under ${Ntuple_DIR} for prom
 export ALP_Type="ALP" # name of directories under ${Ntuple_DIR} for ALP signal sample. Do not include colon.
 export data_Type="data"
 
+export Signal_Type_nominal="SIGNAL" # nominal prompt signal sample
+export Trigger_signal_Ntuple_DIR="/home/belle2/junewoo/storage_ghi/tau_Ntuple/Yuugi/${Signal_Type_nominal}/MC16rd" # signal Ntuple for trigger study in CTRL_trigger
+export nominal_analysis_DIR="/home/belle2/junewoo/storage_ghi/tau_Analysis/Yuugi/MC16rd/v000" # nominal tau->mumumu analysis path
+
 Background_Legends=("others" "others" "q#bar{q}" "q#bar{q}" "q#bar{q}" "q#bar{q}"
     "#mu#mu" "ee" "others" "ee#mu#mu" "others" "others" "others"
     "#tau#bar{#tau}"
@@ -143,3 +147,9 @@ fi
 
 bash ${shell_DIR}/submitter_calculate_trigger_syst_CTRL_trigger.sh
 wait_job "TriggerSyst"
+
+bash ${shell_DIR}/submitter_Analysis_trigger_SIGNAL_CTRL.sh
+wait_job "TriggerInput"
+
+bash ${shell_DIR}/submitter_calculate_trigger_syst_SIGNAL_CTRL.sh
+wait_job "TriggerSignal"
