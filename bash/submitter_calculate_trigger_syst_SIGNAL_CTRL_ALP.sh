@@ -14,7 +14,9 @@ submit_code() {
   local InputDir=$3 # ex. before_trigger_selection
   local OutputPath=$4 # ex. Trigger_SIGNAL
   local SignalType=$5 # ex. ALP
-  local ResolutionPath=$6 # M_deltaE directory
+  local TargetVar=$6 # trigger variables (separated by colon)
+  local TargetBinning=$7 # min1:max1:numbin1:min2:max2:numbin2
+  local ResolutionPath=$8 # M_deltaE directory
 
   mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}"
 
@@ -25,6 +27,8 @@ submit_code() {
     -e "./${VerName}/${Analysis_VerName}/${OutputPath}/Trigger_${mass}_${life}_${A}_${B}.err" \
     "${Code}" \
     "./${VerName}/${Analysis_VerName}/${OutputPath}/${SignalType}/${InputDir}" \
+    "${TargetVar}" \
+    "${TargetBinning}" \
     "./${VerName}/${Analysis_VerName}/${OutputPath}" \
     "${ResolutionPath}/alpha_mass${mass}_life${life}_A${A}_B${B}_M_deltaE_result.txt" \
     "${mass}" \
@@ -36,4 +40,4 @@ submit_code() {
 
 
 code="${Belle_tau_DIR}/analysis_code/bin/Calculate_trigger_syst_SIGNAL_CTRL_ALP"
-submit_code "${code}" "${Analysis_Name}" "before_trigger_selection" "Trigger_SIGNAL" "${Signal_Type_nominal}" "${nominal_analysis_DIR}"
+submit_code "${code}" "${Analysis_Name}" "before_trigger_selection" "Trigger_SIGNAL" "${Signal_Type_nominal}" "${Trigger_syst_vars_STR}" "${Trigger_syst_binnings_STR}" "${nominal_analysis_DIR}"
