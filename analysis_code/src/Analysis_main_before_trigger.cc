@@ -160,8 +160,6 @@ int main(int argc, char* argv[]) {
     loader.Cut("missingEnergyOfEventCMS > 0.0");
     loader.PrintInformation("========== missing Energy CMS > 0.0 GeV ==========");
 
-
-    // keep events failing both triggers in the offline denominator
     loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_trigger_selection").c_str(), "", "");
 
     loader.end();
