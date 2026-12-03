@@ -67,7 +67,7 @@ int main(int argc, char* argv[]) {
     std::vector<TH1D*> data_histograms;
     for (int i = 0; i < variables.size(); i++) {
         double min = 1.7;
-        double max = 1.9;
+        double max = 2.2;
         control_histograms.push_back(new TH1D(("control_" + variables.at(i)).c_str(), (";" + variables.at(i) + ";Number of events").c_str(), 50, min, max));
         qqbar_histograms.push_back(new TH1D(("qqbar_" + variables.at(i)).c_str(), "", 50, min, max));
         other_background_histograms.push_back(new TH1D(("other_background_" + variables.at(i)).c_str(), "", 50, min, max));
@@ -87,7 +87,7 @@ int main(int argc, char* argv[]) {
         bool qqbar_sample = sample_list.at(i) == "UUBAR" || sample_list.at(i) == "DDBAR" || sample_list.at(i) == "SSBAR" || sample_list.at(i) == "CCBAR";
         Loader loader("tau_lfv");
         loader.Load((std::string(argv[1]) + "/" + sample_list.at(i) + "/" + argv[2]).c_str(), "root", sample_list.at(i).c_str());
-        loader.Cut("(1.7 < M) && (M < 1.9)");
+        loader.Cut("(1.7 < M) && (M < 2.2)");
         loader.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
         DefineTriggerCategory(loader);
         loader.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)}, {trigger_variables.at(2), trigger_variables.at(2)} });
@@ -142,18 +142,22 @@ int main(int argc, char* argv[]) {
         after.Add(qqbar_histograms.at(i), qqbar_correction);
         after.Add(other_background_histograms.at(i));
         before.SetStats(false);
-        before.SetLineColor(kBlue);
-        after.SetLineColor(kRed);
+        before.SetLineColor(kBlue); before.SetLineWidth(2);
+        after.SetLineColor(kRed); after.SetLineWidth(2);
         data_histograms.at(i)->SetMarkerStyle(20);
         double maximum = std::max(before.GetMaximum(), after.GetMaximum());
         maximum = std::max(maximum, data_histograms.at(i)->GetMaximum());
         before.SetMinimum(0.0);
         before.SetMaximum(1.3 * maximum);
         TCanvas canvas("canvas", "", 800, 800);
+        canvas.SetLeftMargin(0.17); canvas.SetBottomMargin(0.15);
+        before.GetXaxis()->SetTitleSize(0.04); before.GetXaxis()->SetLabelSize(0.032); before.GetXaxis()->SetTitleOffset(1.0);
+        before.GetYaxis()->SetTitleSize(0.04); before.GetYaxis()->SetLabelSize(0.032); before.GetYaxis()->SetTitleOffset(1.5);
         before.Draw("HIST");
         after.Draw("HIST SAME");
         data_histograms.at(i)->Draw("E SAME");
-        TLegend legend(0.55, 0.70, 0.88, 0.88);
+        TLegend legend(0.45, 0.70, 0.90, 0.89);
+        legend.SetTextFont(42); legend.SetTextSize(0.035);
         legend.AddEntry(data_histograms.at(i), "data", "lep");
         legend.AddEntry(&before, "MC before correction", "l");
         legend.AddEntry(&after, "MC after correction", "l");

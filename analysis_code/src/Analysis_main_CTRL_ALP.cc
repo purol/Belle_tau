@@ -146,8 +146,8 @@ int main(int argc, char* argv[]) {
     loader.Cut("(-0.4 < deltaE) && (deltaE < 0)");
     loader.PrintInformation("========== -0.4 < deltaE < 0 ==========");
     if (sideband) {
-        loader.Cut("(1.7 < M) && (M < 1.9)");
-        loader.PrintInformation("========== 1.7 < M < 1.9 ==========");
+        loader.Cut("(1.7 < M) && (M < 2.2)");
+        loader.PrintInformation("========== 1.7 < M < 2.2 ==========");
     }
     else {
         loader.Cut("(0.5 < M) && (M < 1.7)");
