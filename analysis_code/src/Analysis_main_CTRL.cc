@@ -75,7 +75,17 @@ int main(int argc, char* argv[]) {
     * argv[1]: dirname
     * argv[2]: including string
     * argv[3]: output path
+    * (argv[4]): mass region (control or sideband, default: control)
     */
+
+    bool sideband = false;
+    if (argc == 5) {
+        if (std::string(argv[4]) == "sideband") sideband = true;
+        else if (std::string(argv[4]) != "control") {
+            printf("Mass region should be control or sideband.\n");
+            return 1;
+        }
+    }
 
     EventWeights::Register("MC_weight", MC_weight);
 
@@ -126,8 +136,14 @@ int main(int argc, char* argv[]) {
     //loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_M_deltaE_selection").c_str(), "", "");
     loader.Cut("(-0.4 < deltaE) && (deltaE < 0)");
     loader.PrintInformation("========== -0.4 < deltaE < 0 ==========");
-    loader.Cut("(0.5 < M) && (M < 1.7)");
-    loader.PrintInformation("========== 0.5 < M < 1.7 ==========");
+    if (sideband) {
+        loader.Cut("(1.7 < M) && (M < 1.9)");
+        loader.PrintInformation("========== 1.7 < M < 1.9 ==========");
+    }
+    else {
+        loader.Cut("(0.5 < M) && (M < 1.7)");
+        loader.PrintInformation("========== 0.5 < M < 1.7 ==========");
+    }
     //loader.DrawTH2D("(E*E-px*px-py*py-pz*pz)^0.5", "deltaE", ";M [GeV];deltaE [GeV];", 50, 1.3, 1.9, 50, -0.9, 0.4, "M_deltaE_before_cut.png");
 
     loader.Cut("(0.5 < ifNANgiveX__boL1PSNM__boffy__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bofyo__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bostt__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bohie__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml6__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml7__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml8__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml9__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml10__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml12__bc__cm__mi1__bc)");
@@ -176,8 +192,14 @@ int main(int argc, char* argv[]) {
     loader.PrintInformation("========== missing Energy CMS > 0.0 GeV ==========");
 
     loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_strict_M_deltaE_selection").c_str(), "", "");
-    loader.Cut("(M > 0.9) && (deltaE > -0.3)");
-    loader.PrintInformation("========== (M > 0.9) and (deltaE > -0.3) ==========");
+    if (sideband) {
+        loader.Cut("(deltaE > -0.3)");
+        loader.PrintInformation("========== deltaE > -0.3 ==========");
+    }
+    else {
+        loader.Cut("(M > 0.9) && (deltaE > -0.3)");
+        loader.PrintInformation("========== (M > 0.9) and (deltaE > -0.3) ==========");
+    }
 
     loader.Cut("missingEnergyOfEventCMS > 0.5");
     loader.PrintInformation("========== missing Energy CMS > 0.5 GeV ==========");

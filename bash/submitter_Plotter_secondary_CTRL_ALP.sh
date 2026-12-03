@@ -75,7 +75,8 @@ submit_Plotter() {
       "${VarMax}" \
       "CTRL_ALP" \
       "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
-      "${Trigger_syst_vars_STR}"
+      "${Trigger_syst_vars_STR}" \
+      "./${VerName}/${Analysis_VerName}/BackgroundCorrection/BackgroundCorrection.csv"
 
     bsub -q l \
     -J Plotter \
@@ -125,7 +126,8 @@ submit_Plotter_weight() {
     "${VarMax}" \
     "CTRL_ALP" \
     "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
-    "${Trigger_syst_vars_STR}"
+    "${Trigger_syst_vars_STR}" \
+    "./${VerName}/${Analysis_VerName}/BackgroundCorrection/BackgroundCorrection.csv"
 
   bsub -q l \
   -J Plotter \

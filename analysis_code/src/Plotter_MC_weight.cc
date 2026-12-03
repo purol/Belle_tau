@@ -6,6 +6,7 @@
 
 #include "Loader.h"
 #include "TriggerCorrection.h"
+#include "BackgroundCorrection.h"
 #include "constants.h"
 #include "MyObtainWeight.h"
 #include "functions.h"
@@ -28,10 +29,11 @@ int main(int argc, char* argv[]) {
     * (argv[14]): control sample (CTRL or CTRL_ALP, requires min and max values)
     * (argv[15]): trigger weight path (CSV, required for control samples)
     * (argv[16]): trigger variables (separated by colon, required for control samples)
+    * (argv[17]): background weight path (CSV, optional for control samples)
     */
 
-    if (argc != 12 && argc != 14 && argc != 17) {
-        printf("11, 13 or 16 arguments are required.\n");
+    if (argc != 12 && argc != 14 && argc != 17 && argc != 18) {
+        printf("11, 13, 16 or 17 arguments are required.\n");
         return 1;
     }
 
@@ -107,6 +109,12 @@ int main(int argc, char* argv[]) {
         true
     );
     EventWeights::Register("CTRL_weight", CTRL_weight);
+    // get background correction
+    if (argc == 18 && std::string(argv[17]) != "") {
+        EventWeight background_weight(argv[17], { {"background_category", "background_category_min", "background_category_max"} }, "weight", true);
+        EventWeights::Register("background_weight", background_weight);
+    }
+
     EventWeights::Register("MC_weight", MC_weight);
     EventWeights::Register("pionID_09_prompt", pionID_09_prompt);
     EventWeights::Register("pionID_09_prompt_fromKaon", pionID_09_prompt_fromKaon);
@@ -144,6 +152,13 @@ int main(int argc, char* argv[]) {
 
     loader.SetMC(MC_legend_list);
     loader.SetData(data_legend_list);
+
+    // compare the distribution before and after background correction
+    if (argc == 18 && std::string(argv[17]) != "") {
+        loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), 50, std::stod(argv[12]), std::stod(argv[13]), (argv[4] + std::string("/") + argv[5] + "_before_background_correction.png").c_str(), false, false, "579 fb^{-1}");
+        DefineBackgroundCategory(loader, control_sample);
+        loader.AddWeight("background_weight", { {"background_category", "background_category"} });
+    }
 
     if (argc == 12) loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), false, false, "579 fb^{-1}");
     else loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), 50, std::stod(argv[12]), std::stod(argv[13]), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), false, false, "579 fb^{-1}");
