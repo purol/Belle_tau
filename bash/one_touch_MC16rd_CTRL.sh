@@ -248,9 +248,6 @@ fi
 bash ${shell_DIR}/submitter_Analysis_qqbar_CTRL.sh
 wait_job "QQbarAnalyze"
 
-bash ${shell_DIR}/submitter_FBDT_Application_qqbar_CTRL.sh
-wait_job "QQbarFBDTAPP"
-
 bash ${shell_DIR}/submitter_calculate_qqbar_correction_CTRL.sh
 wait_job "QQbarCorrection"
 

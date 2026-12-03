@@ -3,7 +3,7 @@
 submit_code() {
   local Code=$1 # ex. ./bin/Calculate_qqbar_correction_CTRL
   local VerName=$2 # ex. Alice
-  local InputDir=$3 # ex. final_output_after_application
+  local InputDir=$3 # ex. final_output
   local OutputPath=$4 # ex. QQbarCorrection
   local SignalType=$5 # ex. pipipinu
   local MCList=$6
@@ -28,4 +28,4 @@ submit_code() {
 
 
 code="${Belle_tau_DIR}/analysis_code/bin/Calculate_qqbar_correction_CTRL"
-submit_code "${code}" "${Analysis_Name}" "final_output_after_application" "QQbarCorrection" "${Signal_Type}" "${Background_Types_STR}" "${data_Type}"
+submit_code "${code}" "${Analysis_Name}" "final_output" "QQbarCorrection" "${Signal_Type}" "${Background_Types_STR}" "${data_Type}"

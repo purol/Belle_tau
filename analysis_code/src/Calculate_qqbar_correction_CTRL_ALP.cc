@@ -4,7 +4,6 @@
 #include <vector>
 
 #include "TFile.h"
-#include "TChain.h"
 #include "TH1D.h"
 #include "TCanvas.h"
 #include "TLegend.h"
@@ -60,32 +59,15 @@ int main(int argc, char* argv[]) {
     EventWeights::Register("KS0_tracking_run1", KS0_tracking_MC16rd_run1);
     EventWeights::Register("KS0_tracking_run2", KS0_tracking_MC16rd_run2);
 
-    // get BDT variables from the sideband output
-    TChain chain("tau_lfv");
-    for (int i = 0; i < sample_list.size(); i++) chain.Add((std::string(argv[1]) + "/" + sample_list.at(i) + "/" + argv[2] + "/*.root").c_str());
-    if (chain.GetEntries() == 0) {
-        printf("No sideband events.\n");
-        return 1;
-    }
-    chain.LoadTree(0);
     std::vector<std::string> variables = { "M" };
-    TObjArray* branches = chain.GetListOfBranches();
-    for (int i = 0; i < branches->GetEntries(); i++) {
-        std::string variable = branches->At(i)->GetName();
-        if (variable.find("BDT_output_") == 0) variables.push_back(variable);
-    }
 
     std::vector<TH1D*> control_histograms;
     std::vector<TH1D*> qqbar_histograms;
     std::vector<TH1D*> other_background_histograms;
     std::vector<TH1D*> data_histograms;
     for (int i = 0; i < variables.size(); i++) {
-        double min = 0.0;
-        double max = 1.0;
-        if (variables.at(i) == "M") {
-            min = 1.7;
-            max = 1.9;
-        }
+        double min = 1.7;
+        double max = 1.9;
         control_histograms.push_back(new TH1D(("control_" + variables.at(i)).c_str(), (";" + variables.at(i) + ";Number of events").c_str(), 50, min, max));
         qqbar_histograms.push_back(new TH1D(("qqbar_" + variables.at(i)).c_str(), "", 50, min, max));
         other_background_histograms.push_back(new TH1D(("other_background_" + variables.at(i)).c_str(), "", 50, min, max));
@@ -148,7 +130,7 @@ int main(int argc, char* argv[]) {
     fclose(fp);
     printf("qqbar correction = %lf +/- %lf (stat.)\n", qqbar_correction, qqbar_correction_error);
 
-    // compare the sideband distributions before and after qqbar correction
+    // compare the sideband M distribution before and after qqbar correction
     TFile output((std::string(argv[3]) + "/QQbarCorrection.root").c_str(), "RECREATE");
     for (int i = 0; i < variables.size(); i++) {
         TH1D before(*control_histograms.at(i));
