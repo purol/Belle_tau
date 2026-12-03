@@ -82,6 +82,24 @@ submit_Plotter() {
       "${DataTypes}" \
       "${DataLegends}"
 
+    local ControlSample=""
+    if [ "${InputDir}" = "final_output" ] || [ "${InputDir}" = "before_strict_M_deltaE_selection" ]; then
+      if [ "${Signal_Type}" = "pipipinu" ]; then
+        ControlSample="CTRL"
+      elif [ "${Signal_Type}" = "KS0pinu" ]; then
+        ControlSample="CTRL_ALP"
+      fi
+    fi
+
+    if [ "${ControlSample}" != "" ]; then
+      local correction_command
+      printf -v correction_command '%q ' \
+        "${ControlSample}" \
+        "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
+        "${Trigger_syst_vars_STR}"
+      command="${command}${correction_command}"
+    fi
+
     bsub -q l \
     -J Plotter \
     -o "./${VerName}/${Analysis_VerName}/${OutputPath}/log/${InputDir}_${OutputName}.log" \
@@ -121,6 +139,24 @@ submit_Plotter() {
       "${DataLegends}" \
       "${VarMin}" \
       "${VarMax}"
+
+    local ControlSample=""
+    if [ "${InputDir}" = "final_output" ] || [ "${InputDir}" = "before_strict_M_deltaE_selection" ]; then
+      if [ "${Signal_Type}" = "pipipinu" ]; then
+        ControlSample="CTRL"
+      elif [ "${Signal_Type}" = "KS0pinu" ]; then
+        ControlSample="CTRL_ALP"
+      fi
+    fi
+
+    if [ "${ControlSample}" != "" ]; then
+      local correction_command
+      printf -v correction_command '%q ' \
+        "${ControlSample}" \
+        "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
+        "${Trigger_syst_vars_STR}"
+      command="${command}${correction_command}"
+    fi
 
     bsub -q l \
     -J Plotter \
