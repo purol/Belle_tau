@@ -29,7 +29,7 @@ submit_code() {
   "./${VerName}/${Analysis_VerName}/${WeightPath}" \
   "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
   "${Trigger_syst_vars_STR}" \
-  "./${VerName}/${Analysis_VerName}/BackgroundCorrection/BackgroundCorrection.csv"
+  "./${VerName}/${Analysis_VerName}/QQbarCorrection/QQbarCorrection.csv"
 }
 
 

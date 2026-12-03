@@ -6,7 +6,7 @@
 
 #include "Loader.h"
 #include "TriggerCorrection.h"
-#include "BackgroundCorrection.h"
+#include "QQbarCorrection.h"
 #include "constants.h"
 #include "MyObtainWeight.h"
 #include "functions.h"
@@ -27,7 +27,7 @@ int main(int argc, char* argv[]) {
     * (argv[12]): control sample (CTRL or CTRL_ALP, requires min and max values)
     * (argv[13]): trigger weight path (CSV, required for control samples)
     * (argv[14]): trigger variables (separated by colon, required for control samples)
-    * (argv[15]): background weight path (CSV, optional for control samples)
+    * (argv[15]): qqbar weight path (CSV, optional for control samples)
     */
 
     if (argc != 10 && argc != 12 && argc != 15 && argc != 16) {
@@ -82,10 +82,10 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    // get background correction
+    // get qqbar correction
     if (argc == 16 && std::string(argv[15]) != "") {
-        EventWeight background_weight(argv[15], { {"background_category", "background_category_min", "background_category_max"} }, "weight", true);
-        EventWeights::Register("background_weight", background_weight);
+        EventWeight qqbar_weight(argv[15], { {"qqbar_category", "qqbar_category_min", "qqbar_category_max"} }, "weight", true);
+        EventWeights::Register("qqbar_weight", qqbar_weight);
     }
 
     EventWeights::Register("MC_weight", MC_weight);
@@ -125,11 +125,11 @@ int main(int argc, char* argv[]) {
     loader.SetMC(MC_legend_list);
     loader.SetData(data_legend_list);
 
-    // compare the distribution before and after background correction
+    // compare the distribution before and after qqbar correction
     if (argc == 16 && std::string(argv[15]) != "") {
-        loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + "_before_background_correction.png").c_str(), false, false, "579 fb^{-1}");
-        DefineBackgroundCategory(loader, control_sample);
-        loader.AddWeight("background_weight", { {"background_category", "background_category"} });
+        loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + "_before_qqbar_correction.png").c_str(), false, false, "579 fb^{-1}");
+        DefineQQbarCategory(loader);
+        loader.AddWeight("qqbar_weight", { {"qqbar_category", "qqbar_category"} });
     }
 
     if(argc == 10) loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), false, false, "579 fb^{-1}");

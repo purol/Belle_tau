@@ -245,14 +245,14 @@ if [[ $? -ne 0 ]]; then
   exit 1
 fi
 
-bash ${shell_DIR}/submitter_Analysis_background_CTRL.sh
-wait_job "BackgroundAnalyze"
+bash ${shell_DIR}/submitter_Analysis_qqbar_CTRL.sh
+wait_job "QQbarAnalyze"
 
-bash ${shell_DIR}/submitter_FBDT_Application_background_CTRL.sh
-wait_job "BackgroundFBDTAPP"
+bash ${shell_DIR}/submitter_FBDT_Application_qqbar_CTRL.sh
+wait_job "QQbarFBDTAPP"
 
-bash ${shell_DIR}/submitter_calculate_background_correction_CTRL.sh
-wait_job "BackgroundCorrection"
+bash ${shell_DIR}/submitter_calculate_qqbar_correction_CTRL.sh
+wait_job "QQbarCorrection"
 
 bash ${shell_DIR}/submitter_GetWeight_CTRL.sh
 wait_job "GetWeight"

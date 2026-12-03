@@ -76,7 +76,7 @@ submit_Plotter() {
       "CTRL_ALP" \
       "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
       "${Trigger_syst_vars_STR}" \
-      "./${VerName}/${Analysis_VerName}/BackgroundCorrection/BackgroundCorrection.csv"
+      "./${VerName}/${Analysis_VerName}/QQbarCorrection/QQbarCorrection.csv"
 
     bsub -q l \
     -J Plotter \
@@ -127,7 +127,7 @@ submit_Plotter_weight() {
     "CTRL_ALP" \
     "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
     "${Trigger_syst_vars_STR}" \
-    "./${VerName}/${Analysis_VerName}/BackgroundCorrection/BackgroundCorrection.csv"
+    "./${VerName}/${Analysis_VerName}/QQbarCorrection/QQbarCorrection.csv"
 
   bsub -q l \
   -J Plotter \

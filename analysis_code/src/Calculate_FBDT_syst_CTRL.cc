@@ -7,7 +7,7 @@
 
 #include "Loader.h"
 #include "TriggerCorrection.h"
-#include "BackgroundCorrection.h"
+#include "QQbarCorrection.h"
 #include "constants.h"
 #include "MyObtainWeight.h"
 #include "functions.h"
@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
     * argv[9]: weight path
     * argv[10]: trigger weight path (CSV)
     * argv[11]: trigger variables (separated by colon)
-    * argv[12]: background weight path (CSV)
+    * argv[12]: qqbar weight path (CSV)
     */
 
     if (argc != 13) {
@@ -89,9 +89,9 @@ int main(int argc, char* argv[]) {
     );
     EventWeights::Register("trigger_weight", trigger_weight);
 
-    // get background correction
-    EventWeight background_weight(argv[12], { {"background_category", "background_category_min", "background_category_max"} }, "weight", true);
-    EventWeights::Register("background_weight", background_weight);
+    // get qqbar correction
+    EventWeight qqbar_weight(argv[12], { {"qqbar_category", "qqbar_category_min", "qqbar_category_max"} }, "weight", true);
+    EventWeights::Register("qqbar_weight", qqbar_weight);
 
     EventWeights::Register("MC_weight", MC_weight);
     EventWeights::Register("muonID_01_prompt", muonID_01_prompt);
@@ -179,8 +179,8 @@ int main(int argc, char* argv[]) {
         loader_MC.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
         loader_MC.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
         loader_MC.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
-        DefineBackgroundCategory(loader_MC, "CTRL");
-        loader_MC.AddWeight("background_weight", { {"background_category", "background_category"} });
+        DefineQQbarCategory(loader_MC);
+        loader_MC.AddWeight("qqbar_weight", { {"qqbar_category", "qqbar_category"} });
         loader_MC.AddWeight(weight_name.c_str(), { {var1, var1}, {var2, var2} });
         loader_MC.FillTH1D(&FBDT_MC, BDT_names.at(i));
         loader_MC.end();

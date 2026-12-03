@@ -42,7 +42,7 @@ submit_code() {
     "${life}" \
     "${A}" \
     "${B}" \
-    "./${VerName}/${Analysis_VerName}/BackgroundCorrection/BackgroundCorrection.csv"
+    "./${VerName}/${Analysis_VerName}/QQbarCorrection/QQbarCorrection.csv"
   done
 }
 
