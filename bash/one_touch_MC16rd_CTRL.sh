@@ -245,6 +245,12 @@ if [[ $? -ne 0 ]]; then
   exit 1
 fi
 
+bash ${shell_DIR}/submitter_Analysis_qqbar_CTRL.sh
+wait_job "QQbarAnalyze"
+
+bash ${shell_DIR}/submitter_calculate_qqbar_correction_CTRL.sh
+wait_job "QQbarCorrection"
+
 bash ${shell_DIR}/submitter_GetWeight_CTRL.sh
 wait_job "GetWeight"
 

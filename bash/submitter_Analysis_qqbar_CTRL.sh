@@ -1,0 +1,43 @@
+#!/bin/bash
+
+submit_analysis() {
+  local Code=$1 # ex. ./bin/Analysis_main
+  local VerName=$2 # ex. Alice
+  local SampleName=$3 # ex. MUMUTAUTAU
+
+  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}"
+  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/final_output"
+  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/log"
+  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/err"
+
+  if compgen -G "${Ntuple_DIR}/${VerName}/${SampleName}/${MC_version}/*.root" > /dev/null; then
+    for file in "${Ntuple_DIR}/${VerName}/${SampleName}/${MC_version}"/*.root; do
+      filename=$(basename "$file" .root) # without path, without extension
+      bsub -q s \
+      -J QQbarAnalyze \
+      -o "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/log/${filename}_${SampleName}_${VerName}_${Analysis_VerName}.log" \
+      -e "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/err/${filename}_${SampleName}_${VerName}_${Analysis_VerName}.err" \
+      ${Code} \
+      "${Ntuple_DIR}/${VerName}/${SampleName}/${MC_version}" \
+      "${filename}.root" \
+      "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}" \
+      "sideband"
+    done
+  fi
+
+}
+
+IFS=':' read -r -a Types <<< "$Types_STR_WITH_SIGNAL"
+
+code="${Belle_tau_DIR}/analysis_code/bin/Analysis_main_CTRL"
+for Type in "${Types[@]}"; do
+    submit_analysis ${code} ${Analysis_Name} ${Type}
+    sleep 1.0s
+done
+
+IFS=':' read -r -a Types <<< "$data_Type"
+
+for Type in "${Types[@]}"; do
+    submit_analysis ${code} ${Analysis_Name} ${Type}
+    sleep 1.0s
+done
