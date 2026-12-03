@@ -6,18 +6,6 @@ submit_analysis() {
   local SampleName=$3 # ex. MUMUTAUTAU
 
   mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}"
-  #mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_M_deltaE_selection"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_PrimarypionID_selection"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_SecondarypionID_selection"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_ThirdpionID_selection"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_SecondarymuonP_selection"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_theta_miss_cut"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_thrust_cut"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_Eecl_cut"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_diffthrust_cut"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_avgthrust_cut"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_missingEnergy_cut"
-  mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/before_strict_M_deltaE_selection"
   mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/final_output"
   mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/log"
   mkdir -p "./${VerName}/${Analysis_VerName}/QQbarCorrection/${SampleName}/err"

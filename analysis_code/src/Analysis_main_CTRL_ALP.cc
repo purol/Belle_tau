@@ -158,41 +158,41 @@ int main(int argc, char* argv[]) {
     loader.Cut("(0.5 < ifNANgiveX__boL1PSNM__boffy__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bofyo__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bostt__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bohie__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml6__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml7__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml8__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml9__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml10__bc__cm__mi1__bc) || (0.5 < ifNANgiveX__boL1PSNM__bolml12__bc__cm__mi1__bc)");
     loader.PrintInformation("========== trigger ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_ThirdpionID_selection").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_ThirdpionID_selection").c_str(), "", "");
     loader.Cut("0.9 < extraInfo__boThreeMuon_pionID__bc");
     loader.PrintInformation("========== 0.9 < pionID for bachelor muon ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_SecondarymuonP_selection").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_SecondarymuonP_selection").c_str(), "", "");
     loader.Cut("0.3 < second_muon_p");
     loader.PrintInformation("========== 0.3 < muon momentum for secondary muon ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_theta_miss_cut").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_theta_miss_cut").c_str(), "", "");
     //loader.DrawTH1D("missingMomentumOfEventCMS_theta", "theta_miss", "theta_miss.png");
     loader.Cut("(0.3 < missingMomentumOfEventCMS_theta) && (missingMomentumOfEventCMS_theta < 2.7)");
     loader.PrintInformation("========== 0.3 < theta_miss < 2.7 ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_thrust_cut").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_thrust_cut").c_str(), "", "");
     //loader.DrawTH1D("thrust", "thrust", "thrust.png");
     loader.Cut("0.86 < thrust");
     loader.PrintInformation("========== 0.86 < thrust ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_Eecl_cut").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_Eecl_cut").c_str(), "", "");
     loader.Cut("roeEextra__bocleanMask__bc < 5.0");
     loader.PrintInformation("========== Eecl < 5.0 GeV ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_diffthrust_cut").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_diffthrust_cut").c_str(), "", "");
     loader.Cut("diff_cosToThrustOfEvent_CM < 1.6");
     loader.PrintInformation("========== Maxdiff(cosToThrustOfEvent from daughter) < 1.6 rad ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_avgthrust_cut").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_avgthrust_cut").c_str(), "", "");
     loader.Cut("(avg_cosToThrustOfEvent_CM < -0.5) || (avg_cosToThrustOfEvent_CM > 0.5)");
     loader.PrintInformation("========== |avg(cosToThrustOfEvent from daughter)| > 0.5 rad ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_missingEnergy_cut").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_missingEnergy_cut").c_str(), "", "");
     loader.Cut("missingEnergyOfEventCMS > 0.0");
     loader.PrintInformation("========== missing Energy CMS > 0.0 GeV ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_strict_M_deltaE_selection").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_strict_M_deltaE_selection").c_str(), "", "");
     if (sideband) {
         loader.Cut("(deltaE > -0.3) && (deltaE < -0.1)");
         loader.PrintInformation("========== -0.3 < deltaE < -0.1 ==========");
@@ -202,15 +202,15 @@ int main(int argc, char* argv[]) {
         loader.PrintInformation("========== (0.85 < M < 0.95) and (-0.3 < deltaE < -0.1) ==========");
     }
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_flighttime_cut").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_flighttime_cut").c_str(), "", "");
     loader.Cut("extraInfo__boALP_flightTime__bc > 0.0");
     loader.PrintInformation("========== flighttime of KS0 > 0 ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_significance_distance_cut").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_significance_distance_cut").c_str(), "", "");
     loader.Cut("extraInfo__boALP_significanceOfDistance__bc > 20.0");
     loader.PrintInformation("========== significance of distance of KS0 > 20 ==========");
 
-    loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_KS0_M_cut").c_str(), "", "");
+    if (!sideband) loader.PrintSeparateRootFile((std::string(argv[3]) + "/before_KS0_M_cut").c_str(), "", "");
     loader.Cut("(extraInfo__boALP_M__bc > 0.487611) && (extraInfo__boALP_M__bc < 0.507611)");
     loader.PrintInformation("========== deltaM of KS0 < 0.01 GeV ==========");
 
