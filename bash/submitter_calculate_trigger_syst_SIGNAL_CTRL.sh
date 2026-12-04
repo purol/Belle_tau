@@ -22,6 +22,8 @@ submit_code() {
   "${TargetBinning}" \
   "./${VerName}/${Analysis_VerName}/${OutputPath}" \
   "${ResolutionPath}/M_deltaE_result.txt"
+
+  sleep 1.0s
 }
 
 

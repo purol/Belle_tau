@@ -22,6 +22,8 @@ submit_analysis() {
       "${OutputPath}"
     done
   fi
+
+  sleep 1.0s
 }
 
 code="${Belle_tau_DIR}/analysis_code/bin/Analysis_main_trigger_SIGNAL_CTRL"

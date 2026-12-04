@@ -36,6 +36,8 @@ submit_code() {
     "${A}" \
     "${B}"
   done
+
+  sleep 1.0s
 }
 
 
