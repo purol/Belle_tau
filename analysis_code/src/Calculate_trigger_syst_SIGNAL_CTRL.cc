@@ -8,6 +8,7 @@
 #include "TFile.h"
 #include "TCanvas.h"
 #include "TROOT.h"
+#include "TLatex.h"
 
 #include "Loader.h"
 #include "constants.h"
@@ -187,14 +188,34 @@ int main(int argc, char* argv[]) {
     efficiencies.Write();
     file.Close();
     // plot absolute trigger efficiency
-    TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 900, 800);
+    TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 1400, 800);
     c_eff_trigger_MC->cd();
     c_eff_trigger_MC->SetRightMargin(0.18);
     eff_trigger_MC->SetStats(false);
     eff_trigger_MC->GetZaxis()->SetTitle("Trigger efficiency");
     eff_trigger_MC->SetMinimum(0.0);
     eff_trigger_MC->SetMaximum(1.0);
+    eff_trigger_MC->GetXaxis()->SetTickLength(0.01);
+    eff_trigger_MC->GetYaxis()->SetTickLength(0.01);
     eff_trigger_MC->Draw("COLZ");
+
+    // print bin values and statistical errors
+    TLatex text;
+    text.SetTextFont(42);
+    text.SetTextSize(0.0264);
+    text.SetTextAlign(22);
+    for (int ix = 1; ix <= eff_trigger_MC->GetNbinsX(); ix++) {
+        for (int iy = 1; iy <= eff_trigger_MC->GetNbinsY(); iy++) {
+            int bin = eff_trigger_MC->GetBin(ix, iy);
+            double value = eff_trigger_MC->GetBinContent(bin);
+            if (!(std::isfinite(value) && value >= 0.0)) continue;
+            char label[100];
+            snprintf(label, sizeof(label), "%.2f #pm %.2f", value, eff_trigger_MC->GetBinError(bin));
+            text.SetTextColor(kBlack);
+            if (value < 0.4) text.SetTextColor(kWhite);
+            text.DrawLatex(eff_trigger_MC->GetXaxis()->GetBinCenter(ix), eff_trigger_MC->GetYaxis()->GetBinCenter(iy), label);
+        }
+    }
     c_eff_trigger_MC->SaveAs((std::string(argv[4]) + "/" + output_name + "_eff_trigger_MC.png").c_str());
     delete c_eff_trigger_MC;
 

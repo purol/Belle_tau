@@ -10,6 +10,7 @@
 #include "TFile.h"
 #include "TCanvas.h"
 #include "TROOT.h"
+#include "TLatex.h"
 
 #include "Loader.h"
 #include "constants.h"
@@ -250,13 +251,33 @@ int main(int argc, char* argv[]) {
                 eff_trigger_MC_slice->SetBinError(ix, iy, eff_trigger_MC->GetBinError(bin));
             }
         }
-        TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 900, 800);
+        TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 1400, 800);
         c_eff_trigger_MC->cd();
         c_eff_trigger_MC->SetRightMargin(0.18);
         eff_trigger_MC_slice->SetStats(false);
         eff_trigger_MC_slice->SetMinimum(0.0);
         eff_trigger_MC_slice->SetMaximum(1.0);
+        eff_trigger_MC_slice->GetXaxis()->SetTickLength(0.01);
+        eff_trigger_MC_slice->GetYaxis()->SetTickLength(0.01);
         eff_trigger_MC_slice->Draw("COLZ");
+
+        // print bin values and statistical errors
+        TLatex text;
+        text.SetTextFont(42);
+        text.SetTextSize(0.0264);
+        text.SetTextAlign(22);
+        for (int ix = 1; ix <= eff_trigger_MC_slice->GetNbinsX(); ix++) {
+            for (int iy = 1; iy <= eff_trigger_MC_slice->GetNbinsY(); iy++) {
+                int bin = eff_trigger_MC_slice->GetBin(ix, iy);
+                double value = eff_trigger_MC_slice->GetBinContent(bin);
+                if (!(std::isfinite(value) && value >= 0.0)) continue;
+                char label[100];
+                snprintf(label, sizeof(label), "%.2f #pm %.2f", value, eff_trigger_MC_slice->GetBinError(bin));
+                text.SetTextColor(kBlack);
+                if (value < 0.4) text.SetTextColor(kWhite);
+                text.DrawLatex(eff_trigger_MC_slice->GetXaxis()->GetBinCenter(ix), eff_trigger_MC_slice->GetYaxis()->GetBinCenter(iy), label);
+            }
+        }
         c_eff_trigger_MC->SaveAs((std::string(argv[4]) + "/" + output_name + "_eff_trigger_MC" + distance_name + ".png").c_str());
         delete c_eff_trigger_MC;
         delete eff_trigger_MC_slice;

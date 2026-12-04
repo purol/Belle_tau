@@ -81,7 +81,27 @@ void DrawValidTH2D(TH2D* histogram_, TH2D* valid_ = nullptr, bool fixed_range_ =
     }
     plot->SetMinimum(min_value);
     plot->SetMaximum(max_value);
+    plot->GetXaxis()->SetTickLength(0.01);
+    plot->GetYaxis()->SetTickLength(0.01);
     plot->DrawCopy("COLZ");
+
+    // print bin values and statistical errors
+    TLatex text;
+    text.SetTextFont(42);
+    text.SetTextSize(0.0264);
+    text.SetTextAlign(22);
+    for (int ix = 1; ix <= histogram_->GetNbinsX(); ix++) {
+        for (int iy = 1; iy <= histogram_->GetNbinsY(); iy++) {
+            int bin = histogram_->GetBin(ix, iy);
+            double value = histogram_->GetBinContent(bin);
+            if (!(std::isfinite(value) && ((valid_ == nullptr && value >= 0.0) || (valid_ != nullptr && valid_->GetBinContent(bin) > 0.5)))) continue;
+            char label[100];
+            snprintf(label, sizeof(label), "%.2f #pm %.2f", value, histogram_->GetBinError(bin));
+            text.SetTextColor(kBlack);
+            if (value < min_value + 0.4 * (max_value - min_value)) text.SetTextColor(kWhite);
+            text.DrawLatex(histogram_->GetXaxis()->GetBinCenter(ix), histogram_->GetYaxis()->GetBinCenter(iy), label);
+        }
+    }
     delete plot;
 }
 
@@ -446,7 +466,7 @@ int main(int argc, char* argv[]) {
     if (extension_pos != std::string::npos) plot_name = plot_name.substr(0, extension_pos);
 
     // trigger eff for MC
-    TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 900, 800);
+    TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 1400, 800);
     c_eff_trigger_MC->cd();
     c_eff_trigger_MC->SetRightMargin(0.18);
     c_eff_trigger_MC->SetFillColor(0);
@@ -458,7 +478,7 @@ int main(int argc, char* argv[]) {
     delete c_eff_trigger_MC;
 
     // 1-inefficiency estimate for MC
-    TCanvas* c_eff_trigger_1ineff_MC = new TCanvas("c_eff_trigger_1ineff_MC", "", 900, 800);
+    TCanvas* c_eff_trigger_1ineff_MC = new TCanvas("c_eff_trigger_1ineff_MC", "", 1400, 800);
     c_eff_trigger_1ineff_MC->cd();
     c_eff_trigger_1ineff_MC->SetRightMargin(0.18);
     c_eff_trigger_1ineff_MC->SetFillColor(0);
@@ -470,7 +490,7 @@ int main(int argc, char* argv[]) {
     delete c_eff_trigger_1ineff_MC;
 
     // 1-inefficiency estimate for data
-    TCanvas* c_eff_trigger_1ineff_data = new TCanvas("c_eff_trigger_1ineff_data", "", 900, 800);
+    TCanvas* c_eff_trigger_1ineff_data = new TCanvas("c_eff_trigger_1ineff_data", "", 1400, 800);
     c_eff_trigger_1ineff_data->cd();
     c_eff_trigger_1ineff_data->SetRightMargin(0.18);
     c_eff_trigger_1ineff_data->SetFillColor(0);
@@ -482,7 +502,7 @@ int main(int argc, char* argv[]) {
     delete c_eff_trigger_1ineff_data;
 
     // r CDC
-    TCanvas* c_r_CDC = new TCanvas("c_r_CDC", "", 900, 800);
+    TCanvas* c_r_CDC = new TCanvas("c_r_CDC", "", 1400, 800);
     c_r_CDC->cd();
     c_r_CDC->SetRightMargin(0.18);
     r_CDC->SetStats(false);
@@ -491,7 +511,7 @@ int main(int argc, char* argv[]) {
     delete c_r_CDC;
 
     // r ECL
-    TCanvas* c_r_ECL = new TCanvas("c_r_ECL", "", 900, 800);
+    TCanvas* c_r_ECL = new TCanvas("c_r_ECL", "", 1400, 800);
     c_r_ECL->cd();
     c_r_ECL->SetRightMargin(0.18);
     r_ECL->SetStats(false);
@@ -500,7 +520,7 @@ int main(int argc, char* argv[]) {
     delete c_r_ECL;
 
     // weight both
-    TCanvas* c_weight_both = new TCanvas("c_weight_both", "", 900, 800);
+    TCanvas* c_weight_both = new TCanvas("c_weight_both", "", 1400, 800);
     c_weight_both->cd();
     c_weight_both->SetRightMargin(0.18);
     weight_both->SetStats(false);
