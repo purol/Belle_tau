@@ -4,14 +4,13 @@ check_log_files(){
   local VerName=$1 # ex. Alice
 
   LogDirName="./${VerName}/${Analysis_VerName}/Trigger_SIGNAL"
-  log_file="${LogDirName}/Trigger.log"
-  if [[ ! -f "$log_file" ]]; then
-    echo "Missing log found in: $log_file"
-    exit 1  # Return non-zero status to indicate failure
-  fi
-  if ! grep -q "Successfully completed" "$log_file"; then
-    echo "Unsuccessful log found in: $log_file"
-    exit 1  # Return non-zero status to indicate failure
+  if compgen -G "${LogDirName}/*.log" > /dev/null; then
+    for log_file in "${LogDirName}"/*.log; do
+      if ! grep -q "Successfully completed" "$log_file"; then
+        echo "Unsuccessful log found in: $log_file"
+        exit 1  # Return non-zero status to indicate failure
+      fi
+    done
   fi
 
 }

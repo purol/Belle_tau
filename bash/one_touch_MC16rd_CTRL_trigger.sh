@@ -138,7 +138,6 @@ wait_job() {
 
 bash ${shell_DIR}/submitter_Analysis_CTRL_trigger.sh
 wait_job "Analyze"
-
 bash ${shell_DIR}/checker_Analysis.sh
 if [[ $? -ne 0 ]]; then
   echo "Unsuccessful logs found. Stopping the one touch analysis."
