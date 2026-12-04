@@ -186,10 +186,6 @@ int main(int argc, char* argv[]) {
     signal_categories.Write();
     efficiencies.Write();
     file.Close();
-    TCanvas canvas("canvas", "", 900, 700);
-    efficiencies.SetStats(false);
-    efficiencies.Draw("HIST");
-    canvas.SaveAs((std::string(argv[4]) + "/" + output_name + ".png").c_str());
     // plot absolute trigger efficiency
     TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 900, 800);
     c_eff_trigger_MC->cd();

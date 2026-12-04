@@ -238,10 +238,6 @@ int main(int argc, char* argv[]) {
     signal_categories.Write();
     efficiencies.Write();
     file.Close();
-    TCanvas canvas("canvas", "", 900, 700);
-    efficiencies.SetStats(false);
-    efficiencies.Draw("HIST");
-    canvas.SaveAs((std::string(argv[4]) + "/" + output_name + ".png").c_str());
     // plot absolute trigger efficiency in each distance bin
     for (int iz = 1; iz <= nbins3; iz++) {
         std::string distance_name = "_distance_" + std::format("{:g}", distance_bins.at(iz - 1)) + "_" + std::format("{:g}", distance_bins.at(iz));
