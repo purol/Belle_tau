@@ -122,7 +122,7 @@ wait_job() {
   JOBNAME=$1
   while true; do
     # Filter jobs with the JOBNAME and count them
-    job_count=$(bjobs 2>/dev/null | grep -w "${JOBNAME}" | wc -l)
+    job_count=$(bjobs -w 2>/dev/null | grep -w "${JOBNAME}" | wc -l)
 
     if [[ $job_count -eq 0 ]]; then
       echo "No jobs with the name '${JOBNAME}' are running."
