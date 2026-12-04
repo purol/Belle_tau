@@ -148,8 +148,26 @@ fi
 bash ${shell_DIR}/submitter_calculate_trigger_syst_CTRL_ALP_trigger.sh
 wait_job "TriggerSyst"
 
+bash ${shell_DIR}/checker_calculate_trigger_syst_CTRL_ALP_trigger.sh
+if [[ $? -ne 0 ]]; then
+  echo "Unsuccessful logs found. Stopping the one touch analysis."
+  exit 1
+fi
+
 bash ${shell_DIR}/submitter_Analysis_trigger_SIGNAL_CTRL_ALP.sh
 wait_job "TriggerInput"
 
+bash ${shell_DIR}/checker_Analysis_trigger_SIGNAL_CTRL_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Unsuccessful logs found. Stopping the one touch analysis."
+  exit 1
+fi
+
 bash ${shell_DIR}/submitter_calculate_trigger_syst_SIGNAL_CTRL_ALP.sh
 wait_job "TriggerSignal"
+
+bash ${shell_DIR}/checker_calculate_trigger_syst_SIGNAL_CTRL_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Unsuccessful logs found. Stopping the one touch analysis."
+  exit 1
+fi
