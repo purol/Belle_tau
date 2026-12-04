@@ -5,6 +5,7 @@
 #include "TFile.h"
 
 #include "Loader.h"
+#include "TriggerCorrection.h"
 #include "constants.h"
 #include "MyObtainWeight.h"
 #include "functions.h"
@@ -24,7 +25,24 @@ int main(int argc, char* argv[]) {
     * argv[11]: data legend list (separated by colon, empty if there is no data)
     * (argv[12]): min value
     * (argv[13]): max value
+    * (argv[12] or argv[14]): control sample (CTRL or CTRL_ALP, without or with min and max values)
+    * (argv[13] or argv[15]): trigger weight path (CSV, required for control samples)
+    * (argv[14] or argv[16]): trigger variables (separated by colon, required for control samples)
     */
+
+    std::string control_sample;
+    std::string trigger_weight_path;
+    std::vector<std::string> trigger_variables;
+    if (argc == 15) {
+        control_sample = argv[12];
+        trigger_weight_path = argv[13];
+        trigger_variables = split(argv[14], ':');
+    }
+    else if (argc == 17) {
+        control_sample = argv[14];
+        trigger_weight_path = argv[15];
+        trigger_variables = split(argv[16], ':');
+    }
 
     std::string variable_name(argv[1]);
 
@@ -36,7 +54,36 @@ int main(int argc, char* argv[]) {
     std::vector<std::string> data_list = split(argv[10], ':');
     std::vector<std::string> data_legend_list = split(argv[11], ':');
 
+    // get trigger correction
+    if (!control_sample.empty()) {
+        if (control_sample == "CTRL") {
+            EventWeight trigger_weight(
+                trigger_weight_path.c_str(),
+                { {"sample", "sample_min", "sample_max"}, {"trigger_category", "trigger_category_min", "trigger_category_max"}, {trigger_variables.at(0), trigger_variables.at(0) + "_min", trigger_variables.at(0) + "_max"}, {trigger_variables.at(1), trigger_variables.at(1) + "_min", trigger_variables.at(1) + "_max"} },
+                "weight",
+                true
+            );
+            EventWeights::Register("trigger_weight", trigger_weight);
+        }
+        else if (control_sample == "CTRL_ALP") {
+            trigger_variables.push_back("extraInfo__boALP_distance__bc");
+            EventWeight trigger_weight(
+                trigger_weight_path.c_str(),
+                { {"sample", "sample_min", "sample_max"}, {"trigger_category", "trigger_category_min", "trigger_category_max"}, {trigger_variables.at(0), trigger_variables.at(0) + "_min", trigger_variables.at(0) + "_max"}, {trigger_variables.at(1), trigger_variables.at(1) + "_min", trigger_variables.at(1) + "_max"}, {trigger_variables.at(2), trigger_variables.at(2) + "_min", trigger_variables.at(2) + "_max"} },
+                "weight",
+                true
+            );
+            EventWeights::Register("trigger_weight", trigger_weight);
+        }
+    }
+
     EventWeights::Register("MC_weight", MC_weight);
+    EventWeights::Register("pionID_09_prompt", pionID_09_prompt);
+    EventWeights::Register("pionID_09_prompt_fromKaon", pionID_09_prompt_fromKaon);
+    EventWeights::Register("pionID_09_ALP", pionID_09_ALP);
+    EventWeights::Register("pionID_09_ALP_fromKaon", pionID_09_ALP_fromKaon);
+    EventWeights::Register("KS0_tracking_run1", KS0_tracking_MC16rd_run1);
+    EventWeights::Register("KS0_tracking_run2", KS0_tracking_MC16rd_run2);
 
     Loader loader("tau_lfv");
 
@@ -44,6 +91,26 @@ int main(int argc, char* argv[]) {
     for (int i = 0; i < background_list.size(); i++) loader.Load((argv[2] + std::string("/") + background_list.at(i) + std::string("/") + std::string(argv[3])).c_str(), "root", background_legend_list.at(i).c_str());
     for (int i = 0; i < data_list.size(); i++) loader.Load((argv[2] + std::string("/") + data_list.at(i) + std::string("/") + std::string(argv[3])).c_str(), "root", data_legend_list.at(i).c_str());
     loader.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+
+    if (control_sample == "CTRL") {
+        DefineTriggerCategory(loader);
+        loader.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)} });
+        loader.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
+        loader.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
+        loader.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
+        loader.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
+        loader.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
+        loader.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
+    }
+    else if (control_sample == "CTRL_ALP") {
+        DefineTriggerCategory(loader);
+        loader.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)}, {trigger_variables.at(2), trigger_variables.at(2)} });
+        loader.DefineNewVariable("2", "bachelor_pion_index");
+        loader.AddWeight("pionID_09_ALP", { {"sample", "MySampleType"}, {"index", "bachelor_pion_index"},  {"PID", "extraInfo__boThreeMuon_mcPDG__bc"}, {"momentum", "extraInfo__boThreeMuon_p__bc"}, {"Theta", "extraInfo__boThreeMuon_theta__bc"} });
+        loader.AddWeight("pionID_09_ALP_fromKaon", { {"sample", "MySampleType"}, {"index", "bachelor_pion_index"},  {"PID", "extraInfo__boThreeMuon_mcPDG__bc"}, {"momentum", "extraInfo__boThreeMuon_p__bc"}, {"Theta", "extraInfo__boThreeMuon_theta__bc"} });
+        loader.AddWeight("KS0_tracking_run1", { {"sample", "MySampleType"}, {"experiment", "__experiment__"}, {"costheta", "extraInfo__boALP_cosTheta__bc"}, {"momentum", "extraInfo__boALP_p__bc"}, {"distance", "extraInfo__boALP_distance__bc"} });
+        loader.AddWeight("KS0_tracking_run2", { {"sample", "MySampleType"}, {"experiment", "__experiment__"}, {"costheta", "extraInfo__boALP_cosTheta__bc"}, {"momentum", "extraInfo__boALP_p__bc"}, {"distance", "extraInfo__boALP_distance__bc"} });
+    }
 
     // Create a new vector to hold the combined elements
     std::vector<std::string> all_label;
@@ -56,8 +123,8 @@ int main(int argc, char* argv[]) {
     loader.SetSignal(signal_legend_list);
     loader.SetBackground(background_legend_list);
 
-    if (argc == 12) loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), true, true, "579 fb^{-1}");
-    else if (argc == 14) loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), 50, std::stod(argv[12]), std::stod(argv[13]), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), true, true, "579 fb^{-1}");
+    if (argc == 12 || argc == 15) loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), true, true, "579 fb^{-1}");
+    else if (argc == 14 || argc == 17) loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), 50, std::stod(argv[12]), std::stod(argv[13]), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), true, true, "579 fb^{-1}");
 
     loader.end();
 
