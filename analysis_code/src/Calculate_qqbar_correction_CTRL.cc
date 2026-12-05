@@ -31,11 +31,18 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    std::vector<std::string> background_list = split(argv[5], ':');
+    std::vector<std::string> nonqq_background_list = split(argv[5], ':');
+    std::vector<std::string> qq_background_list;
+    for (const std::string& type : { "UUBAR", "DDBAR", "SSBAR", "CCBAR", "UDSC" }) {
+        std::vector<std::string>::iterator it = std::find(nonqq_background_list.begin(), nonqq_background_list.end(), type);
+        if (it != nonqq_background_list.end()) {
+            qq_background_list.push_back(std::move(*it));
+            nonqq_background_list.erase(it);
+        }
+    }
+
     std::vector<std::string> data_list = split(argv[6], ':');
     std::vector<std::string> sample_list = { argv[4] };
-    sample_list.insert(sample_list.end(), background_list.begin(), background_list.end());
-    sample_list.insert(sample_list.end(), data_list.begin(), data_list.end());
 
     std::vector<std::string> trigger_variables = split(argv[8], ':');
     if (trigger_variables.size() != 2 || trigger_variables.at(0).empty() || trigger_variables.at(1).empty() || trigger_variables.at(0) == trigger_variables.at(1)) {
@@ -82,28 +89,65 @@ int main(int argc, char* argv[]) {
     }
 
     // count yields after PID and trigger corrections, before the 2D weight
-    for (int i = 0; i < sample_list.size(); i++) {
-        bool qqbar_sample = sample_list.at(i) == "UUBAR" || sample_list.at(i) == "DDBAR" || sample_list.at(i) == "SSBAR" || sample_list.at(i) == "CCBAR";
-        Loader loader("tau_lfv");
-        loader.Load((std::string(argv[1]) + "/" + sample_list.at(i) + "/" + argv[2]).c_str(), "root", sample_list.at(i).c_str());
-        loader.Cut("(1.7 < M) && (M < 2.2)");
-        loader.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
-        DefineTriggerCategory(loader);
-        loader.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)} });
-        loader.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
-        loader.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
-        loader.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
-        loader.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
-        loader.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
-        loader.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
-        for (int j = 0; j < variables.size(); j++) {
-            if (i == 0) loader.FillTH1D(control_histograms.at(j), variables.at(j));
-            else if (i <= background_list.size() && qqbar_sample) loader.FillTH1D(qqbar_histograms.at(j), variables.at(j));
-            else if (i <= background_list.size()) loader.FillTH1D(other_background_histograms.at(j), variables.at(j));
-            else loader.FillTH1D(data_histograms.at(j), variables.at(j));
-        }
-        loader.end();
-    }
+    Loader loader_control("tau_lfv");
+    for (int i = 0; i < sample_list.size(); i++) loader_control.Load((std::string(argv[1]) + "/" + sample_list.at(i) + "/" + argv[2]).c_str(), "root", sample_list.at(i).c_str());
+    loader_control.Cut("(1.7 < M) && (M < 2.2)");
+    loader_control.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    DefineTriggerCategory(loader_control);
+    loader_control.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)} });
+    loader_control.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
+    loader_control.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
+    loader_control.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
+    loader_control.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
+    loader_control.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
+    loader_control.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
+    for (int j = 0; j < variables.size(); j++) loader_control.FillTH1D(control_histograms.at(j), variables.at(j));
+    loader_control.end();
+
+    Loader loader_qqbar("tau_lfv");
+    for (int i = 0; i < qq_background_list.size(); i++) loader_qqbar.Load((std::string(argv[1]) + "/" + qq_background_list.at(i) + "/" + argv[2]).c_str(), "root", qq_background_list.at(i).c_str());
+    loader_qqbar.Cut("(1.7 < M) && (M < 2.2)");
+    loader_qqbar.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    DefineTriggerCategory(loader_qqbar);
+    loader_qqbar.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)} });
+    loader_qqbar.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
+    loader_qqbar.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
+    loader_qqbar.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
+    loader_qqbar.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
+    loader_qqbar.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
+    loader_qqbar.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
+    for (int j = 0; j < variables.size(); j++) loader_qqbar.FillTH1D(qqbar_histograms.at(j), variables.at(j));
+    loader_qqbar.end();
+
+    Loader loader_nonqq_background("tau_lfv");
+    for (int i = 0; i < nonqq_background_list.size(); i++) loader_nonqq_background.Load((std::string(argv[1]) + "/" + nonqq_background_list.at(i) + "/" + argv[2]).c_str(), "root", nonqq_background_list.at(i).c_str());
+    loader_nonqq_background.Cut("(1.7 < M) && (M < 2.2)");
+    loader_nonqq_background.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    DefineTriggerCategory(loader_nonqq_background);
+    loader_nonqq_background.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)} });
+    loader_nonqq_background.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
+    loader_nonqq_background.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
+    loader_nonqq_background.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
+    loader_nonqq_background.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
+    loader_nonqq_background.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
+    loader_nonqq_background.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
+    for(int j = 0; j < variables.size(); j++) loader_nonqq_background.FillTH1D(other_background_histograms.at(j), variables.at(j));
+    loader_nonqq_background.end();
+
+    Loader loader_data("tau_lfv");
+    for (int i = 0; i < data_list.size(); i++) loader_data.Load((std::string(argv[1]) + "/" + data_list.at(i) + "/" + argv[2]).c_str(), "root", data_list.at(i).c_str());
+    loader_data.Cut("(1.7 < M) && (M < 2.2)");
+    loader_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    DefineTriggerCategory(loader_data);
+    loader_data.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)} });
+    loader_data.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
+    loader_data.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
+    loader_data.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
+    loader_data.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
+    loader_data.AddWeight("pionID_09_prompt", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
+    loader_data.AddWeight("pionID_09_prompt_fromKaon", { {"sample", "MySampleType"}, {"PID", "third_muon_mcPDG"}, {"momentum", "third_muon_p"}, {"Theta", "third_muon_theta"} });
+    for (int j = 0; j < variables.size(); j++) loader_data.FillTH1D(data_histograms.at(j), variables.at(j));
+    loader_data.end();
 
     double control_error = 0.0;
     double qqbar_error = 0.0;
