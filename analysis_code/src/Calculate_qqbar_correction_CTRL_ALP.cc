@@ -74,7 +74,7 @@ int main(int argc, char* argv[]) {
     std::vector<TH1D*> data_histograms;
     for (int i = 0; i < variables.size(); i++) {
         double min = 1.7;
-        double max = 2.2;
+        double max = 1.8;
         control_histograms.push_back(new TH1D(("control_" + variables.at(i)).c_str(), (";" + variables.at(i) + ";Number of events").c_str(), 50, min, max));
         qqbar_histograms.push_back(new TH1D(("qqbar_" + variables.at(i)).c_str(), "", 50, min, max));
         other_background_histograms.push_back(new TH1D(("other_background_" + variables.at(i)).c_str(), "", 50, min, max));
@@ -92,7 +92,7 @@ int main(int argc, char* argv[]) {
     // count yields after PID and trigger corrections, before the 2D weight
     Loader loader_control("tau_lfv");
     for (int i = 0; i < sample_list.size(); i++) loader_control.Load((std::string(argv[1]) + "/" + sample_list.at(i) + "/" + argv[2]).c_str(), "root", sample_list.at(i).c_str());
-    loader_control.Cut("(1.7 < M) && (M < 2.2)");
+    loader_control.Cut("(1.7 < M) && (M < 1.8)");
     loader_control.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
     DefineTriggerCategory(loader_control);
     loader_control.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)}, {trigger_variables.at(2), trigger_variables.at(2)} });
@@ -106,7 +106,7 @@ int main(int argc, char* argv[]) {
 
     Loader loader_qqbar("tau_lfv");
     for (int i = 0; i < qq_background_list.size(); i++) loader_qqbar.Load((std::string(argv[1]) + "/" + qq_background_list.at(i) + "/" + argv[2]).c_str(), "root", qq_background_list.at(i).c_str());
-    loader_qqbar.Cut("(1.7 < M) && (M < 2.2)");
+    loader_qqbar.Cut("(1.7 < M) && (M < 1.8)");
     loader_qqbar.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
     DefineTriggerCategory(loader_qqbar);
     loader_qqbar.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)}, {trigger_variables.at(2), trigger_variables.at(2)} });
@@ -120,7 +120,7 @@ int main(int argc, char* argv[]) {
 
     Loader loader_nonqq_background("tau_lfv");
     for (int i = 0; i < nonqq_background_list.size(); i++) loader_nonqq_background.Load((std::string(argv[1]) + "/" + nonqq_background_list.at(i) + "/" + argv[2]).c_str(), "root", nonqq_background_list.at(i).c_str());
-    loader_nonqq_background.Cut("(1.7 < M) && (M < 2.2)");
+    loader_nonqq_background.Cut("(1.7 < M) && (M < 1.8)");
     loader_nonqq_background.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
     DefineTriggerCategory(loader_nonqq_background);
     loader_nonqq_background.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)}, {trigger_variables.at(2), trigger_variables.at(2)} });
@@ -134,7 +134,7 @@ int main(int argc, char* argv[]) {
 
     Loader loader_data("tau_lfv");
     for (int i = 0; i < data_list.size(); i++) loader_data.Load((std::string(argv[1]) + "/" + data_list.at(i) + "/" + argv[2]).c_str(), "root", data_list.at(i).c_str());
-    loader_data.Cut("(1.7 < M) && (M < 2.2)");
+    loader_data.Cut("(1.7 < M) && (M < 1.8)");
     loader_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
     DefineTriggerCategory(loader_data);
     loader_data.AddWeight("trigger_weight", { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"}, {trigger_variables.at(0), trigger_variables.at(0)}, {trigger_variables.at(1), trigger_variables.at(1)}, {trigger_variables.at(2), trigger_variables.at(2)} });
