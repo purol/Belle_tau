@@ -194,7 +194,7 @@ Trigger_syst_vars_STR=$(IFS=:; echo "${Trigger_syst_vars[*]}")
 wait_all_job() {
   while true; do
     # Get the number of jobs (excluding the header line)
-    job_count=$(bjobs 2>/dev/null | tail -n +2 | wc -l)
+    job_count=$(bjobs -w 2>/dev/null | tail -n +2 | wc -l)
   
     if [[ $job_count -eq 0 ]]; then
       echo "No remaining jobs."
@@ -212,7 +212,7 @@ wait_job() {
   JOBNAME=$1
   while true; do
     # Filter jobs with the JOBNAME and count them
-    job_count=$(bjobs 2>/dev/null | grep -w "${JOBNAME}" | wc -l)
+    job_count=$(bjobs -w 2>/dev/null | grep -w "${JOBNAME}" | wc -l)
 
     if [[ $job_count -eq 0 ]]; then
       echo "No jobs with the name '${JOBNAME}' are running."
@@ -249,9 +249,8 @@ bash ${shell_DIR}/submitter_Analysis_qqbar_CTRL.sh
 wait_job "QQbarAnalyze"
 
 bash ${shell_DIR}/submitter_calculate_qqbar_correction_CTRL.sh
-wait_job "QQbarCorrection"
-
 bash ${shell_DIR}/submitter_GetWeight_CTRL.sh
+wait_job "QQbarCorrection"
 wait_job "GetWeight"
 
 bash ${shell_DIR}/submitter_calculate_FBDT_syst_CTRL.sh

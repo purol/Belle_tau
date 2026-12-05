@@ -104,7 +104,7 @@ Trigger_syst_binnings_STR=$(IFS=:; echo "${Trigger_syst_binnings[*]}")
 wait_all_job() {
   while true; do
     # Get the number of jobs (excluding the header line)
-    job_count=$(bjobs 2>/dev/null | tail -n +2 | wc -l)
+    job_count=$(bjobs -w 2>/dev/null | tail -n +2 | wc -l)
   
     if [[ $job_count -eq 0 ]]; then
       echo "No remaining jobs."
