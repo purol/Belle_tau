@@ -5,7 +5,7 @@ output_path="/home/belle2/junewoo/storage_ghi/tau_gen_cut/MC16ri/MC16ri_private_
 source /cvmfs/belle.cern.ch/tools/b2setup release-08-00-09
 export PYTHONNOUSERSITE=1
 
-for i in {0..7899}; do
+for i in {0..7798}; do
     queue="l"
 
     bsub -q "$queue" \
@@ -20,7 +20,7 @@ done
 source /cvmfs/belle.cern.ch/tools/b2setup release-08-03-00
 export PYTHONNOUSERSITE=1
 
-for i in {0..4779}; do
+for i in {0..4678}; do
     queue="l"
 
     bsub -q "$queue" \
@@ -33,7 +33,7 @@ for i in {0..4779}; do
 done
 
 
-for i in {0..4779}; do
+for i in {0..4678}; do
     queue="l"
 
     bsub -q "$queue" \

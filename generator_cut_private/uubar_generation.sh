@@ -5,7 +5,7 @@ export PYTHONNOUSERSITE=1
 output_path="/home/belle2/junewoo/storage_ghi/tau_gen_cut/MC16ri/MC16ri_private_gencut/UUBAR"
 
 
-for i in {0..2378}; do
+for i in {0..9516}; do
     queue="l"
 
     bsub -q "$queue" \
@@ -18,7 +18,7 @@ for i in {0..2378}; do
 done
 
 
-for i in {0..1427}; do
+for i in {0..5709}; do
     queue="l"
 
     bsub -q "$queue" \
@@ -31,7 +31,7 @@ for i in {0..1427}; do
 done
 
 
-for i in {0..1427}; do
+for i in {0..5709}; do
     queue="l"
 
     bsub -q "$queue" \
