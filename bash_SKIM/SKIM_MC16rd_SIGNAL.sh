@@ -39,3 +39,27 @@ if compgen -G "${mdst_path}/${enery_name}/*.root" > /dev/null; then
     bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}.root"
   done
 fi
+
+# 4S PromptRel9
+enery_name="MC16rd_on_rel9"
+mkdir -p "./log_${enery_name}"
+mkdir -p "./err_${enery_name}"
+mkdir -p "./output_${enery_name}"
+if compgen -G "${mdst_path}/${enery_name}/*.root" > /dev/null; then
+  for file in "${mdst_path}/${enery_name}"/*.root; do
+    filename=$(basename "$file" .root) # without path, without extension
+    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}.root"
+  done
+fi
+
+# off PromptRel9
+enery_name="MC16rd_off_rel9"
+mkdir -p "./log_${enery_name}"
+mkdir -p "./err_${enery_name}"
+mkdir -p "./output_${enery_name}"
+if compgen -G "${mdst_path}/${enery_name}/*.root" > /dev/null; then
+  for file in "${mdst_path}/${enery_name}"/*.root; do
+    filename=$(basename "$file" .root) # without path, without extension
+    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}.root"
+  done
+fi
