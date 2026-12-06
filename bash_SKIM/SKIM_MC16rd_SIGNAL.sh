@@ -12,7 +12,7 @@ mkdir -p "./output_${enery_name}"
 if compgen -G "${mdst_path}/${enery_name}/*.root" > /dev/null; then
   for file in "${mdst_path}/${enery_name}"/*.root; do
     filename=$(basename "$file" .root) # without path, without extension
-    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}.root"
+    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}_on.root"
   done
 fi
 
@@ -24,7 +24,7 @@ mkdir -p "./output_${enery_name}"
 if compgen -G "${mdst_path}/${enery_name}/*.root" > /dev/null; then
   for file in "${mdst_path}/${enery_name}"/*.root; do
     filename=$(basename "$file" .root) # without path, without extension
-    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}.root"
+    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}_off.root"
   done
 fi
 
@@ -36,7 +36,7 @@ mkdir -p "./output_${enery_name}"
 if compgen -G "${mdst_path}/${enery_name}/*.root" > /dev/null; then
   for file in "${mdst_path}/${enery_name}"/*.root; do
     filename=$(basename "$file" .root) # without path, without extension
-    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}.root"
+    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}_5S.root"
   done
 fi
 
@@ -48,7 +48,7 @@ mkdir -p "./output_${enery_name}"
 if compgen -G "${mdst_path}/${enery_name}/*.root" > /dev/null; then
   for file in "${mdst_path}/${enery_name}"/*.root; do
     filename=$(basename "$file" .root) # without path, without extension
-    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}.root"
+    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}_on.root"
   done
 fi
 
@@ -60,6 +60,6 @@ mkdir -p "./output_${enery_name}"
 if compgen -G "${mdst_path}/${enery_name}/*.root" > /dev/null; then
   for file in "${mdst_path}/${enery_name}"/*.root; do
     filename=$(basename "$file" .root) # without path, without extension
-    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}.root"
+    bsub -q s -J SKIM -o "./log_${enery_name}/${filename}_SKIM.log" -e "./err_${enery_name}/${filename}_SKIM.err" ${Code} --input_file "${mdst_path}/${enery_name}/${filename}.root" --output_file "./output_${enery_name}/SKIM_${filename}_off.root"
   done
 fi
