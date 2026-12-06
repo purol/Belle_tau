@@ -76,4 +76,4 @@ code="${Belle_tau_DIR}/analysis_code/bin/Calculate_qqbar_correction_CTRL_ALP"
 submit_code "${code}" "${Analysis_Name}" "final_output" "QQbarCorrection" "${Signal_Type}" "${Background_Types_STR}" "${data_Type}"
 
 code="${Belle_tau_DIR}/analysis_code/bin/Plotter_MC"
-submit_Plotter "${code}" "${Analysis_Name}" "final_output" "QQbarCorrection" "M_stack_before_qqbar_correction" "1.7" "1.8" "CTRL_ALP" "${Types_STR_WITH_SIGNAL}" "${Legends_STR_WITH_SIGNAL}" "${data_Type}" "${data_Legends}"
+submit_Plotter "${code}" "${Analysis_Name}" "final_output" "QQbarCorrection" "M_stack_before_qqbar_correction" "1.75" "1.85" "CTRL_ALP" "${Types_STR_WITH_SIGNAL}" "${Legends_STR_WITH_SIGNAL}" "${data_Type}" "${data_Legends}"
