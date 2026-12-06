@@ -48,6 +48,10 @@ submit_Plotter() {
     local MCLegends=${10}
     local DataTypes=${11}
     local DataLegends=${12}
+    local QQbarWeightPath=""
+    if [ "${DataTypes}" != "" ]; then
+      QQbarWeightPath="./${VerName}/${Analysis_VerName}/QQbarCorrection/QQbarCorrection.csv"
+    fi
     mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}"
     mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}/log"
     mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}/err"
@@ -68,7 +72,7 @@ submit_Plotter() {
       "CTRL" \
       "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
       "${Trigger_syst_vars_STR}" \
-      "./${VerName}/${Analysis_VerName}/QQbarCorrection/QQbarCorrection.csv"
+      "${QQbarWeightPath}"
 
     bsub -q l \
     -J Plotter \
@@ -96,6 +100,10 @@ submit_Plotter_weight() {
   local WeightName=${12}
   local DataTypes=${13}
   local DataLegends=${14}
+  local QQbarWeightPath=""
+  if [ "${DataTypes}" != "" ]; then
+    QQbarWeightPath="./${VerName}/${Analysis_VerName}/QQbarCorrection/QQbarCorrection.csv"
+  fi
 
   mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}"
   mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}/log"
@@ -119,7 +127,7 @@ submit_Plotter_weight() {
     "CTRL" \
     "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
     "${Trigger_syst_vars_STR}" \
-    "./${VerName}/${Analysis_VerName}/QQbarCorrection/QQbarCorrection.csv"
+    "${QQbarWeightPath}"
 
   bsub -q l \
   -J Plotter \

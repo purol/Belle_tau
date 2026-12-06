@@ -243,16 +243,24 @@ if [[ $? -ne 0 ]]; then
   exit 1
 fi
 
-bash ${shell_DIR}/submitter_Analysis_qqbar_CTRL_ALP.sh
-wait_job "QQbarAnalyze"
+if [ "${data_Type}" != "" ]; then
+  bash ${shell_DIR}/submitter_Analysis_qqbar_CTRL_ALP.sh
+  wait_job "QQbarAnalyze"
 
-bash ${shell_DIR}/submitter_calculate_qqbar_correction_CTRL_ALP.sh
+  bash ${shell_DIR}/submitter_calculate_qqbar_correction_CTRL_ALP.sh
+fi
+
 bash ${shell_DIR}/submitter_GetWeight_CTRL_ALP.sh
-wait_job "QQbarCorrection"
+
+if [ "${data_Type}" != "" ]; then
+  wait_job "QQbarCorrection"
+fi
 wait_job "GetWeight"
 
-bash ${shell_DIR}/submitter_calculate_FBDT_syst_CTRL_ALP.sh
-wait_job "FBDTSyst"
+if [ "${data_Type}" != "" ]; then
+  bash ${shell_DIR}/submitter_calculate_FBDT_syst_CTRL_ALP.sh
+  wait_job "FBDTSyst"
+fi
 
 bash ${shell_DIR}/submitter_Plotter_secondary_CTRL_ALP.sh
 
