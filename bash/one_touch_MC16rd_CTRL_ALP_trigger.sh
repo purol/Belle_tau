@@ -17,7 +17,7 @@ Background_Types=("CHG" "MIX" "UUBAR" "DDBAR" "SSBAR" "CCBAR"
     ) # name of directories under ${Ntuple_DIR} for background sample. Do not include colon.
 export Signal_Type="KS0pinu" # name of directories under ${Ntuple_DIR} for prompt signal sample. Do not include colon.
 export ALP_Type="ALP" # name of directories under ${Ntuple_DIR} for ALP signal sample. Do not include colon.
-export data_Type="data"
+export data_Type=""
 
 export Signal_Type_nominal="ALP" # nominal ALP signal sample
 export Trigger_signal_Ntuple_DIR="/home/belle2/junewoo/storage_ghi/tau_Ntuple/Yuugi/${Signal_Type_nominal}/MC16rd" # signal Ntuple for trigger study in CTRL_ALP_trigger
@@ -30,7 +30,7 @@ Background_Legends=("others" "others" "q#bar{q}" "q#bar{q}" "q#bar{q}" "q#bar{q}
     ) # legends of background sample for plots. Do not include colon.
 export Signal_Legends="#tau#rightarrowK_{S}^{0}#pi#nu" # legends of prompt sample for plots. Do not include colon.
 export ALP_Legends="SIGNAL" # legends of prompt sample for plots. Do not include colon.
-export data_Legends="data"
+export data_Legends=""
 
 export MC_version="MC16rd" # version of MC. This should be under ${Ntuple_DIR}/${Analysis_Name}/(type name)
 export Trigger_syst_vars=(

@@ -266,29 +266,31 @@ int main(int argc, char* argv[]) {
     loader_11_MC.end();
 
     // data
-    Loader loader_01_data("tau_lfv");
-    for (int i = 0; i < data_list.size(); i++) loader_01_data.Load((std::string(argv[3]) + "/" + data_list.at(i) + "/" + std::string(argv[4])).c_str(), "root", data_list.at(i).c_str());
-    loader_01_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
-    loader_01_data.Cut(ECL_fail.c_str());
-    loader_01_data.Cut(CDC_pass.c_str());
-    loader_01_data.FillTH2D(hist_01_data, used_variables.at(0).c_str(), used_variables.at(1).c_str());
-    loader_01_data.end();
+    if (!data_list.empty()) {
+        Loader loader_01_data("tau_lfv");
+        for (int i = 0; i < data_list.size(); i++) loader_01_data.Load((std::string(argv[3]) + "/" + data_list.at(i) + "/" + std::string(argv[4])).c_str(), "root", data_list.at(i).c_str());
+        loader_01_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+        loader_01_data.Cut(ECL_fail.c_str());
+        loader_01_data.Cut(CDC_pass.c_str());
+        loader_01_data.FillTH2D(hist_01_data, used_variables.at(0).c_str(), used_variables.at(1).c_str());
+        loader_01_data.end();
 
-    Loader loader_10_data("tau_lfv");
-    for (int i = 0; i < data_list.size(); i++) loader_10_data.Load((std::string(argv[3]) + "/" + data_list.at(i) + "/" + std::string(argv[4])).c_str(), "root", data_list.at(i).c_str());
-    loader_10_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
-    loader_10_data.Cut(ECL_pass.c_str());
-    loader_10_data.Cut(CDC_fail.c_str());
-    loader_10_data.FillTH2D(hist_10_data, used_variables.at(0).c_str(), used_variables.at(1).c_str());
-    loader_10_data.end();
+        Loader loader_10_data("tau_lfv");
+        for (int i = 0; i < data_list.size(); i++) loader_10_data.Load((std::string(argv[3]) + "/" + data_list.at(i) + "/" + std::string(argv[4])).c_str(), "root", data_list.at(i).c_str());
+        loader_10_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+        loader_10_data.Cut(ECL_pass.c_str());
+        loader_10_data.Cut(CDC_fail.c_str());
+        loader_10_data.FillTH2D(hist_10_data, used_variables.at(0).c_str(), used_variables.at(1).c_str());
+        loader_10_data.end();
 
-    Loader loader_11_data("tau_lfv");
-    for (int i = 0; i < data_list.size(); i++) loader_11_data.Load((std::string(argv[3]) + "/" + data_list.at(i) + "/" + std::string(argv[4])).c_str(), "root", data_list.at(i).c_str());
-    loader_11_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
-    loader_11_data.Cut(ECL_pass.c_str());
-    loader_11_data.Cut(CDC_pass.c_str());
-    loader_11_data.FillTH2D(hist_11_data, used_variables.at(0).c_str(), used_variables.at(1).c_str());
-    loader_11_data.end();
+        Loader loader_11_data("tau_lfv");
+        for (int i = 0; i < data_list.size(); i++) loader_11_data.Load((std::string(argv[3]) + "/" + data_list.at(i) + "/" + std::string(argv[4])).c_str(), "root", data_list.at(i).c_str());
+        loader_11_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+        loader_11_data.Cut(ECL_pass.c_str());
+        loader_11_data.Cut(CDC_pass.c_str());
+        loader_11_data.FillTH2D(hist_11_data, used_variables.at(0).c_str(), used_variables.at(1).c_str());
+        loader_11_data.end();
+    }
 
     // get trigger eff for MC
     for (int ix = 1; ix <= nbins1; ++ix) {
