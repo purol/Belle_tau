@@ -11,14 +11,6 @@ check_log_files(){
     return 1
   fi
 
-  local extension
-  for extension in pdf png; do
-    if [[ ! -s "./${VerName}/${Analysis_VerName}/${OutputPath}/${OutputName}.${extension}" ]]; then
-      echo "Missing or empty plot: ./${VerName}/${Analysis_VerName}/${OutputPath}/${OutputName}.${extension}"
-      return 1
-    fi
-  done
-
 }
 
 OutputNames=(

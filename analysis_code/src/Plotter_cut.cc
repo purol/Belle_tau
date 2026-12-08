@@ -1,10 +1,7 @@
 #include <stdio.h>
-#include <cmath>
 #include <string>
 #include <utility>
 #include <vector>
-
-#include "TROOT.h"
 
 #include "Loader.h"
 #include "constants.h"
@@ -30,34 +27,17 @@ int main(int argc, char* argv[]) {
     * argv[15]: log scale (0 or 1)
     */
 
-    if (argc != 16) {
-        printf("Usage: Plotter_cut variable input_path input_dir output_path output_name signal background signal_legends background_legends nbins min max axis_title cut_values log_scale\n");
-        return 1;
-    }
-
     std::string variable_name(argv[1]);
     int nbins = std::stoi(argv[10]);
     double x_low = std::stod(argv[11]);
     double x_high = std::stod(argv[12]);
     bool LogScale = std::string(argv[15]) == "1";
-    if (nbins <= 0 || !std::isfinite(x_low) || !std::isfinite(x_high) || x_low >= x_high || (std::string(argv[15]) != "0" && std::string(argv[15]) != "1")) {
-        printf("Invalid plot setting.\n");
-        return 1;
-    }
 
     // get cut values
     std::vector<std::string> cut_values = split(argv[14], ':');
     std::vector<std::pair<double, int>> cut_lines;
-    if (cut_values.empty()) {
-        printf("Missing cut values.\n");
-        return 1;
-    }
     for (int i = 0; i < cut_values.size(); i++) {
         double value = std::stod(cut_values.at(i));
-        if (!std::isfinite(value) || value <= x_low || value >= x_high) {
-            printf("Cut value must be inside the plot range.\n");
-            return 1;
-        }
         cut_lines.push_back({ value, 0 }); // draw lines without arrows
     }
 
@@ -65,12 +45,7 @@ int main(int argc, char* argv[]) {
     std::vector<std::string> background_list = split(argv[7], ':');
     std::vector<std::string> signal_legend_list = split(argv[8], ':');
     std::vector<std::string> background_legend_list = split(argv[9], ':');
-    if (signal_list.empty() || background_list.empty() || signal_list.size() != signal_legend_list.size() || background_list.size() != background_legend_list.size()) {
-        printf("Signal and background lists must be nonempty and match their legend lists.\n");
-        return 1;
-    }
 
-    gROOT->SetBatch(kTRUE);
     EventWeights::Register("MC_weight", MC_weight);
 
     Loader loader("tau_lfv");
