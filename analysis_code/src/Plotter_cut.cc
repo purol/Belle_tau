@@ -1,7 +1,5 @@
 #include <stdio.h>
 #include <cmath>
-#include <fstream>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -38,35 +36,30 @@ int main(int argc, char* argv[]) {
     }
 
     std::string variable_name(argv[1]);
-    int nbins;
-    double x_low;
-    double x_high;
-    std::vector<std::pair<double, int>> cut_lines;
-    try {
-        std::size_t pos;
-        nbins = std::stoi(argv[10], &pos);
-        if (pos != std::string(argv[10]).size() || nbins <= 0) throw std::invalid_argument("invalid number of bins");
-        x_low = std::stod(argv[11], &pos);
-        if (pos != std::string(argv[11]).size() || !std::isfinite(x_low)) throw std::invalid_argument("invalid min value");
-        x_high = std::stod(argv[12], &pos);
-        if (pos != std::string(argv[12]).size() || !std::isfinite(x_high) || x_low >= x_high) throw std::invalid_argument("invalid max value");
-        std::vector<std::string> cut_values = split(argv[14], ':');
-        if (std::string(argv[14]).empty() || cut_values.empty() || std::string(argv[14]).back() == ':') throw std::invalid_argument("missing cut value");
-        for (const std::string& cut_value : cut_values) {
-            double value = std::stod(cut_value, &pos);
-            if (pos != cut_value.size() || !std::isfinite(value) || value <= x_low || value >= x_high) throw std::invalid_argument("cut value must be inside the plot range");
-            cut_lines.push_back({ value, 0 }); // draw lines without arrows
-        }
-    }
-    catch (const std::exception& error) {
-        printf("Invalid plot setting: %s\n", error.what());
-        return 1;
-    }
-    if (std::string(argv[15]) != "0" && std::string(argv[15]) != "1") {
-        printf("Log scale must be 0 or 1.\n");
-        return 1;
-    }
+    int nbins = std::stoi(argv[10]);
+    double x_low = std::stod(argv[11]);
+    double x_high = std::stod(argv[12]);
     bool LogScale = std::string(argv[15]) == "1";
+    if (nbins <= 0 || !std::isfinite(x_low) || !std::isfinite(x_high) || x_low >= x_high || (std::string(argv[15]) != "0" && std::string(argv[15]) != "1")) {
+        printf("Invalid plot setting.\n");
+        return 1;
+    }
+
+    // get cut values
+    std::vector<std::string> cut_values = split(argv[14], ':');
+    std::vector<std::pair<double, int>> cut_lines;
+    if (cut_values.empty()) {
+        printf("Missing cut values.\n");
+        return 1;
+    }
+    for (int i = 0; i < cut_values.size(); i++) {
+        double value = std::stod(cut_values.at(i));
+        if (!std::isfinite(value) || value <= x_low || value >= x_high) {
+            printf("Cut value must be inside the plot range.\n");
+            return 1;
+        }
+        cut_lines.push_back({ value, 0 }); // draw lines without arrows
+    }
 
     std::vector<std::string> signal_list = split(argv[6], ':');
     std::vector<std::string> background_list = split(argv[7], ':');
@@ -96,22 +89,10 @@ int main(int argc, char* argv[]) {
     loader.SetSignal(signal_legend_list);
     loader.SetBackground(background_legend_list);
 
-    std::vector<std::string> extensions = { "pdf", "png" };
-    for (const std::string& extension : extensions) {
-        loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[13]) + ";arbitrary unit").c_str(), nbins, x_low, x_high, (argv[4] + std::string("/") + argv[5] + "." + extension).c_str(), true, LogScale, "", cut_lines);
-    }
+    loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[13]) + ";arbitrary unit").c_str(), nbins, x_low, x_high, (argv[4] + std::string("/") + argv[5] + ".pdf").c_str(), true, LogScale, "", cut_lines);
+    loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[13]) + ";arbitrary unit").c_str(), nbins, x_low, x_high, (argv[4] + std::string("/") + argv[5] + ".png").c_str(), true, LogScale, "", cut_lines);
 
     loader.end();
-
-    for (const std::string& extension : extensions) {
-        std::string filename = argv[4] + std::string("/") + argv[5] + "." + extension;
-        std::ifstream output(filename, std::ios::binary | std::ios::ate);
-        if (!output || output.tellg() <= 0) {
-            printf("Missing or empty plot: %s\n", filename.c_str());
-            return 1;
-        }
-    }
-    printf("Plotter_cut successfully completed.\n");
 
     return 0;
 }

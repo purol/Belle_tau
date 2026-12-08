@@ -291,7 +291,7 @@ if [[ $? -ne 0 ]]; then
 fi
 wait_job "PAPERPLOT"
 
-bash ${shell_DIR}/submitter_Plotter_paper.sh --check
+bash ${shell_DIR}/checker_Plotter_paper.sh
 if [[ $? -ne 0 ]]; then
   echo "Unsuccessful paper plots found. Stopping the one touch analysis."
   exit 1
