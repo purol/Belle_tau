@@ -45,6 +45,18 @@ submit_Plotter() {
 }
 
 code="${Belle_tau_DIR}/analysis_code/bin/Plotter_cut"
+VarName="first_muon_muonID"
+submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" 0 1.0 "before_PrimarymuonID_selection" "prompt_muonID1" "plot_paper" "${Signal_Type}" "${Background_Types_STR}" "${Signal_Legends}" "${Background_Legends_STR}" 50 "muonID (#mu_{1})" "0.5" 1
+
+code="${Belle_tau_DIR}/analysis_code/bin/Plotter_cut"
+VarName="second_muon_muonID"
+submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" 0 1.0 "before_SecondarymuonID_selection" "prompt_muonID2" "plot_paper" "${Signal_Type}" "${Background_Types_STR}" "${Signal_Legends}" "${Background_Legends_STR}" 50 "muonID (#mu_{2})" "0.5" 1
+
+code="${Belle_tau_DIR}/analysis_code/bin/Plotter_cut"
+VarName="third_muon_muonID"
+submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" 0 1.0 "before_ThirdmuonID_selection" "prompt_muonID3" "plot_paper" "${Signal_Type}" "${Background_Types_STR}" "${Signal_Legends}" "${Background_Legends_STR}" 50 "muonID (#mu_{3})" "0.1" 1
+
+code="${Belle_tau_DIR}/analysis_code/bin/Plotter_cut"
 VarName="missingMomentumOfEventCMS_theta"
 submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" 0 3.141592653589793 "before_theta_miss_cut" "prompt_theta_miss" "plot_paper" "${Signal_Type}" "${Background_Types_STR}" "${Signal_Legends}" "${Background_Legends_STR}" 50 "#theta_{miss}^{CMS} [rad]" "0.3:2.7" 0
 
@@ -63,3 +75,7 @@ submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" 0 2.0 "before_diffthrus
 code="${Belle_tau_DIR}/analysis_code/bin/Plotter_cut"
 VarName="avg_cosToThrustOfEvent_CM"
 submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" -1.0 1.0 "before_avgthrust_cut" "prompt_avgthrust" "plot_paper" "${Signal_Type}" "${Background_Types_STR}" "${Signal_Legends}" "${Background_Legends_STR}" 50 "avg_cosToThrustOfEvent_CM" "-0.5:0.5" 0
+
+code="${Belle_tau_DIR}/analysis_code/bin/Plotter_cut"
+VarName="missingEnergyOfEventCMS"
+submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" -5.0 10.0 "before_missingEnergy_cut" "prompt_missingEnergy" "plot_paper" "${Signal_Type}" "${Background_Types_STR}" "${Signal_Legends}" "${Background_Legends_STR}" 50 "E_{miss}^{CMS} [GeV]" "0.0" 0

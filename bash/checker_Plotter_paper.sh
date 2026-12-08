@@ -14,11 +14,15 @@ check_log_files(){
 }
 
 OutputNames=(
+    "prompt_muonID1"
+    "prompt_muonID2"
+    "prompt_muonID3"
     "prompt_theta_miss"
     "prompt_thrust"
     "prompt_Eecl"
     "prompt_diffthrust"
     "prompt_avgthrust"
+    "prompt_missingEnergy"
 )
 
 for ((i = 0; i < ${#OutputNames[@]}; i++)); do
