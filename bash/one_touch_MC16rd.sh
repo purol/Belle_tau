@@ -284,3 +284,15 @@ wait_job "MERGECLS"
 bash ${shell_DIR}/submitter_ReadCLs.sh
 wait_job "READCLS"
 
+bash ${shell_DIR}/submitter_Plotter_paper.sh
+if [[ $? -ne 0 ]]; then
+  echo "Failed to submit paper plot jobs. Stopping the one touch analysis."
+  exit 1
+fi
+wait_job "PAPERPLOT"
+
+bash ${shell_DIR}/submitter_Plotter_paper.sh --check
+if [[ $? -ne 0 ]]; then
+  echo "Unsuccessful paper plots found. Stopping the one touch analysis."
+  exit 1
+fi
