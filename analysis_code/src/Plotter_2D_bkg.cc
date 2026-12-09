@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string>
 #include <vector>
+#include <map>
 
 #include "TFile.h"
 
@@ -28,6 +29,20 @@ int main(int argc, char* argv[]) {
     std::string variable_name_1(argv[1]);
     std::string variable_name_2(argv[2]);
 
+    const std::map<std::string, std::string> axis_titles = {
+        {"M", "M [GeV/c^{2}]"},
+        {"deltaE", "#Delta E [GeV]"}
+    };
+
+    std::string axis_title_1 = variable_name_1;
+    std::string axis_title_2 = variable_name_2;
+
+    auto it_1 = axis_titles.find(variable_name_1);
+    auto it_2 = axis_titles.find(variable_name_2);
+
+    if (it_1 != axis_titles.end()) axis_title_1 = it_1->second;
+    if (it_2 != axis_titles.end()) axis_title_2 = it_2->second;
+
     std::vector<std::string> background_list = split(argv[7], ':');
     std::vector<std::string> background_legend_list = split(argv[8], ':');
 
@@ -47,8 +62,10 @@ int main(int argc, char* argv[]) {
     loader.SetData({});
     loader.SetBackground(background_legend_list);
 
-    if (argc == 9) loader.DrawTH2D(variable_name_1.c_str(), variable_name_2.c_str(), (";" + variable_name_1 + ";" + variable_name_2 + ";Number of event").c_str(), (argv[5] + std::string("/") + argv[6] + ".png").c_str(), "BOX");
-    else if (argc == 13) loader.DrawTH2D(variable_name_1.c_str(), variable_name_2.c_str(), (";" + variable_name_1 + ";" + variable_name_2 + ";Number of event").c_str(), 50, std::stod(argv[9]), std::stod(argv[10]), 50, std::stod(argv[11]), std::stod(argv[12]), (argv[5] + std::string("/") + argv[6] + ".png").c_str(), "BOX");
+    for (const std::string& extension : {std::string(".png"), std::string(".pdf")}) {
+        if (argc == 9) loader.DrawTH2D(variable_name_1.c_str(), variable_name_2.c_str(), (";" + axis_title_1 + ";" + axis_title_2 + ";Number of event").c_str(), (argv[5] + std::string("/") + argv[6] + extension).c_str(), "BOX");
+        else if (argc == 13) loader.DrawTH2D(variable_name_1.c_str(), variable_name_2.c_str(), (";" + axis_title_1 + ";" + axis_title_2 + ";Number of event").c_str(), 50, std::stod(argv[9]), std::stod(argv[10]), 50, std::stod(argv[11]), std::stod(argv[12]), (argv[5] + std::string("/") + argv[6] + extension).c_str(), "BOX");
+    }
 
     loader.end();
 
