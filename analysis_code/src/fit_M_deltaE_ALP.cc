@@ -377,6 +377,8 @@ int main(int argc, char* argv[]) {
         fprintf(fp, "%lf %lf %lf %d\n", mean_M.getVal(), sigma_left_M.getVal(), sigma_right_M.getVal(), result_M->status());
         fprintf(fp, "%lf %lf %lf %d\n", mean_deltaE.getVal(), sigma_left_deltaE.getVal(), sigma_right_deltaE.getVal(), result_deltaE->status());
         fprintf(fp, "%lf\n", std::atan(-p0));
+        fprintf(fp, "%.12g %.12g %.12g\n", mean_M_fit_error, sigma_left_M_fit_error, sigma_right_M_fit_error);
+        fprintf(fp, "%.12g %.12g %.12g\n", mean_deltaE_fit_error, sigma_left_deltaE_fit_error, sigma_right_deltaE_fit_error);
         fclose(fp);
     }
 
