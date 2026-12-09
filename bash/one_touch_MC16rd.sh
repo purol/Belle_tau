@@ -296,3 +296,11 @@ if [[ $? -ne 0 ]]; then
   echo "Unsuccessful paper plots found. Stopping the one touch analysis."
   exit 1
 fi
+
+bash ${shell_DIR}/submitter_Variable_Check.sh
+wait_job "VARCHECK"
+bash ${shell_DIR}/checker_Variable_Check.sh
+if [[ $? -ne 0 ]]; then
+  echo "Variable-check execution failed. Stopping the one touch analysis."
+  exit 1
+fi
