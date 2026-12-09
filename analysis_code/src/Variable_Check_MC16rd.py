@@ -302,8 +302,6 @@ def read_samples(input_path, variables, background, resolution):
     for sample in ["SIGNAL", *background]:
         directory = input_path / sample / "final_output"
         paths = sorted(directory.rglob("*.root"))
-        if not paths:
-            raise ValueError(f"No input ROOT files found in {directory}")
         print(f"Reading {sample}: {len(paths)} files", flush=True)
         for path in tqdm.tqdm(paths, desc=sample, unit="file"):
             before = path.stat()
