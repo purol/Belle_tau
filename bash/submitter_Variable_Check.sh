@@ -5,9 +5,7 @@ submit_Variable_Check() {
   local VerName=$2 # ex. Alice
   local OutputPath=$3 # ex. Variable_check
 
-  mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}" || return 1
-  : > "./${VerName}/${Analysis_VerName}/${OutputPath}/Variable_Check.log" || return 1
-  : > "./${VerName}/${Analysis_VerName}/${OutputPath}/Variable_Check.err" || return 1
+  mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}"
 
   bsub -q l \
   -J VARCHECK \
@@ -15,7 +13,10 @@ submit_Variable_Check() {
   -e "./${VerName}/${Analysis_VerName}/${OutputPath}/Variable_Check.err" \
   python3 -u "${Code}" \
   --input_path "./${VerName}/${Analysis_VerName}" \
-  --one_touch "${shell_DIR}/one_touch_MC16rd.sh" \
+  --input_variables_one "${input_variables_one_STR}" \
+  --input_variables_two "${input_variables_two_STR}" \
+  --signal_type "${Signal_Type}" \
+  --background_types "${Background_Types_STR}" \
   --output_path "./${VerName}/${Analysis_VerName}/${OutputPath}"
 
 }

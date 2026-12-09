@@ -2,7 +2,6 @@
 import uproot
 import pandas as pd
 import re
-import shlex
 import json
 import hashlib
 from pathlib import Path
@@ -262,39 +261,13 @@ def calculate_weights(df: pd.DataFrame) -> pd.Series:
     return pd.Series(weights, index=df.index)
 
 
-def read_workflow(path):
-    """Read literal configuration values without executing the one-touch script."""
-    text = Path(path).read_text(encoding="utf-8")
-
-    def read_array(name):
-        matches = re.findall(r"^\s*(?:export\s+)?" + re.escape(name)
-                             + r"=\((.*?)^\s*\)", text, flags=re.MULTILINE | re.DOTALL)
-        if len(matches) != 1:
-            raise ValueError(f"Expected one literal {name} array in {path}")
-        values = shlex.split(matches[0], comments=True)
-        if not values or len(values) != len(set(values)):
-            raise ValueError(f"Empty or duplicated entries in {name}")
-        if any(not re.fullmatch(r"[A-Za-z0-9_]+", value) for value in values):
-            raise ValueError(f"Unsupported nonliteral value in {name}")
-        return values
-
-    def read_scalar(name):
-        matches = re.findall(r"^\s*(?:export\s+)?" + re.escape(name) + r"=(.*)$",
-                             text, flags=re.MULTILINE)
-        if len(matches) != 1:
-            raise ValueError(f"Expected one {name} assignment in {path}")
-        values = shlex.split(matches[0], comments=True)
-        if len(values) != 1 or not re.fullmatch(r"[A-Za-z0-9_]+", values[0]):
-            raise ValueError(f"Unsupported nonliteral value in {name}")
-        return values[0]
-
-    if read_scalar("MC_version") != "MC16rd" or read_scalar("Signal_Type") != "SIGNAL":
-        raise ValueError("Use the prompt MC16rd one-touch script.")
-    variables = {region: read_array("input_variables_" + region) for region in ("one", "two")}
-    background = read_array("Background_Types")
-    if any(name.lower() in ("data", "signal", "alp") for name in background):
-        raise ValueError("Background_Types must contain only background MC samples.")
-    return variables, background
+def read_list(value):
+    values = value.split(":")
+    if not all(values) or len(values) != len(set(values)):
+        raise argparse.ArgumentTypeError("Empty or duplicated entries in list")
+    if any(not re.fullmatch(r"[A-Za-z0-9_]+", item) for item in values):
+        raise argparse.ArgumentTypeError("Invalid name in list")
+    return values
 
 
 def ReadResolution(file_path):
@@ -524,8 +497,10 @@ def check_region(df, variables, region, args):
 def main():
     parser = argparse.ArgumentParser(description="Check the fixed prompt MC16rd classifier inputs on current ntuples.")
     parser.add_argument("--input_path", type=Path, required=True, help="One-touch result directory containing M_deltaE_result.txt")
-    parser.add_argument("--one_touch", type=Path, default=Path(__file__).resolve().parents[2] / "bash/one_touch_MC16rd.sh",
-                        help="Prompt MC16rd script supplying the current input and background lists; never executed")
+    parser.add_argument("--input_variables_one", type=read_list, required=True, help="Colon-separated input variables for region one")
+    parser.add_argument("--input_variables_two", type=read_list, required=True, help="Colon-separated input variables for region two")
+    parser.add_argument("--signal_type", choices=["SIGNAL"], required=True)
+    parser.add_argument("--background_types", type=read_list, required=True, help="Colon-separated background MC samples")
     parser.add_argument("--output_path", type=Path, help="Default: <input_path>/Variable_check")
     parser.add_argument("--bins", type=int, default=1000)
     parser.add_argument("--spearman_threshold", type=float, default=0.9)
@@ -540,12 +515,13 @@ def main():
     if not 0 < args.distance_threshold <= 1 or not 0 <= args.spearman_threshold <= 1:
         parser.error("Require 0 < distance_threshold <= 1 and 0 <= spearman_threshold <= 1.")
     args.input_path = args.input_path.resolve()
-    args.one_touch = args.one_touch.resolve()
     args.output_path = (args.output_path or args.input_path / "Variable_check").resolve()
-    variables, background = read_workflow(args.one_touch)
+    variables = {"one": args.input_variables_one, "two": args.input_variables_two}
+    background = args.background_types
+    if any(name.lower() in ("data", "signal", "alp") for name in background):
+        parser.error("background_types must contain only background MC samples.")
     resolution_path = args.input_path / "M_deltaE_result.txt"
     resolution = ReadResolution(resolution_path)
-    print(f"Workflow: {args.one_touch}")
     print(f"Inputs: {len(variables['one'])} in region one, {len(variables['two'])} in region two")
     print(f"Output: {args.output_path}")
     args.output_path.mkdir(parents=True, exist_ok=True)
@@ -553,7 +529,7 @@ def main():
     results = {region: check_region(frames[region], variables[region], region, args) for region in ("one", "two")}
     provenance = {"arguments": {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()},
                   "sha256": {str(path): hashlib.sha256(path.read_bytes()).hexdigest()
-                             for path in (Path(__file__).resolve(), args.one_touch, resolution_path)},
+                             for path in (Path(__file__).resolve(), resolution_path)},
                   "resolution": resolution, "background_samples": background, "input_files": inventory,
                   "versions": {"python": sys.version, "numpy": np.__version__, "pandas": pd.__version__,
                                "uproot": uproot.__version__, "scipy": scipy.__version__,
