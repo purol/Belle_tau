@@ -243,6 +243,7 @@ int main(int argc, char* argv[]) {
         TPad* pad1_M = new TPad("pad1_M", "pad1_M", 0.0, 0.3, 1.0, 1.0);
         pad1_M->SetBottomMargin(0.05); pad1_M->SetLeftMargin(0.15); pad1_M->SetGridx(); pad1_M->Draw(); pad1_M->cd();
         M_inv_frame->GetXaxis()->SetLabelSize(0); M_inv_frame->GetXaxis()->SetTitleSize(0);
+        M_inv_frame->GetYaxis()->SetLabelSize(0.05); M_inv_frame->GetYaxis()->SetTitleSize(0.055); M_inv_frame->GetYaxis()->SetTitleOffset(1.1);
         M_inv_frame->Draw();
         TLegend* legend_M = new TLegend(0.2, 0.75, 0.45, 0.85);
         legend_M->AddEntry("signal MC", "signal MC", "lpe");
@@ -258,13 +259,14 @@ int main(int argc, char* argv[]) {
 
         c_M->cd();
         TPad* pad2_M = new TPad("pad2_M", "pad2_M", 0.0, 0.0, 1, 0.3);
-        pad2_M->SetTopMargin(0.05); pad2_M->SetBottomMargin(0.3); pad2_M->SetLeftMargin(0.15); pad2_M->SetGridx(); pad2_M->Draw(); pad2_M->cd();
-        M_inv_pull_frame->GetXaxis()->SetLabelSize(0.1); M_inv_pull_frame->GetXaxis()->SetTitleSize(0.1); M_inv_pull_frame->GetYaxis()->SetTitleOffset(0.4);
-        M_inv_pull_frame->GetYaxis()->SetLabelSize(0.1); M_inv_pull_frame->GetYaxis()->SetTitleSize(0.1); M_inv_pull_frame->GetYaxis()->SetTitle("pull"); M_inv_pull_frame->SetTitle("");
+        pad2_M->SetTopMargin(0.05); pad2_M->SetBottomMargin(0.35); pad2_M->SetLeftMargin(0.15); pad2_M->SetGridx(); pad2_M->Draw(); pad2_M->cd();
+        M_inv_pull_frame->GetXaxis()->SetLabelSize(0.12); M_inv_pull_frame->GetXaxis()->SetTitleSize(0.13); M_inv_pull_frame->GetYaxis()->SetTitleOffset(0.4);
+        M_inv_pull_frame->GetYaxis()->SetLabelSize(0.12); M_inv_pull_frame->GetYaxis()->SetTitleSize(0.13); M_inv_pull_frame->GetYaxis()->SetTitle("pull"); M_inv_pull_frame->SetTitle("");
         M_inv_pull_frame->Draw();
 
         c_M->SetBottomMargin(0.0);
         c_M->SaveAs((std::string(argv[2]) + "/" + tag + "_M_fit.png").c_str());
+        c_M->Print((std::string(argv[2]) + "/" + tag + "_M_fit.pdf").c_str(), "pdf Portrait");
         delete c_M;
 
 
@@ -320,6 +322,7 @@ int main(int argc, char* argv[]) {
         TPad* pad1_deltaE = new TPad("pad1_deltaE", "pad1_deltaE", 0.0, 0.3, 1.0, 1.0);
         pad1_deltaE->SetBottomMargin(0.05); pad1_deltaE->SetLeftMargin(0.15); pad1_deltaE->SetGridx(); pad1_deltaE->Draw(); pad1_deltaE->cd();
         deltaE_frame->GetXaxis()->SetLabelSize(0); deltaE_frame->GetXaxis()->SetTitleSize(0);
+        deltaE_frame->GetYaxis()->SetLabelSize(0.05); deltaE_frame->GetYaxis()->SetTitleSize(0.055); deltaE_frame->GetYaxis()->SetTitleOffset(1.1);
         deltaE_frame->Draw();
         TLegend* legend_deltaE = new TLegend(0.2, 0.75, 0.45, 0.85);
         legend_deltaE->AddEntry("signal MC", "signal MC", "lpe");
@@ -335,12 +338,13 @@ int main(int argc, char* argv[]) {
 
         c_deltaE->cd();
         TPad* pad2_deltaE = new TPad("pad2_deltaE", "pad2_deltaE", 0.0, 0.0, 1, 0.3);
-        pad2_deltaE->SetTopMargin(0.05); pad2_deltaE->SetBottomMargin(0.3); pad2_deltaE->SetLeftMargin(0.15); pad2_deltaE->SetGridx(); pad2_deltaE->Draw(); pad2_deltaE->cd();
-        deltaE_pull_frame->GetXaxis()->SetLabelSize(0.1); deltaE_pull_frame->GetXaxis()->SetTitleSize(0.1); deltaE_pull_frame->GetYaxis()->SetTitleOffset(0.4);
-        deltaE_pull_frame->GetYaxis()->SetLabelSize(0.1); deltaE_pull_frame->GetYaxis()->SetTitleSize(0.1); deltaE_pull_frame->GetYaxis()->SetTitle("pull"); deltaE_pull_frame->SetTitle("");
+        pad2_deltaE->SetTopMargin(0.05); pad2_deltaE->SetBottomMargin(0.35); pad2_deltaE->SetLeftMargin(0.15); pad2_deltaE->SetGridx(); pad2_deltaE->Draw(); pad2_deltaE->cd();
+        deltaE_pull_frame->GetXaxis()->SetLabelSize(0.12); deltaE_pull_frame->GetXaxis()->SetTitleSize(0.13); deltaE_pull_frame->GetYaxis()->SetTitleOffset(0.4);
+        deltaE_pull_frame->GetYaxis()->SetLabelSize(0.12); deltaE_pull_frame->GetYaxis()->SetTitleSize(0.13); deltaE_pull_frame->GetYaxis()->SetTitle("pull"); deltaE_pull_frame->SetTitle("");
         deltaE_pull_frame->Draw();
 
         c_deltaE->SaveAs((std::string(argv[2]) + "/" + tag + "_deltaE_fit.png").c_str());
+        c_deltaE->Print((std::string(argv[2]) + "/" + tag + "_deltaE_fit.pdf").c_str(), "pdf Portrait");
         delete c_deltaE;
 
 
@@ -358,6 +362,8 @@ int main(int argc, char* argv[]) {
         TCanvas* c_deltaE_M = new TCanvas("canvas_deltaE_M_fit", "canvas_deltaE_M_fit", 800, 800);
         c_deltaE_M->cd(); c_deltaE_M->SetLeftMargin(0.15);
         deltaE_M_profile->SetStats(false);
+        deltaE_M_profile->GetXaxis()->SetLabelSize(0.05); deltaE_M_profile->GetXaxis()->SetTitleSize(0.055);
+        deltaE_M_profile->GetYaxis()->SetLabelSize(0.05); deltaE_M_profile->GetYaxis()->SetTitleSize(0.055); deltaE_M_profile->GetYaxis()->SetTitleOffset(1.1);
         deltaE_M_profile->Draw();
 
         TLatex latex_deltaE_M;
@@ -367,6 +373,7 @@ int main(int argc, char* argv[]) {
         latex_deltaE_M.DrawLatex(0.2, 0.6, ("#theta = " + toStringWithPrecision(std::atan(-p0), 3) + "rad").c_str());
 
         c_deltaE_M->SaveAs((std::string(argv[2]) + "/" + tag + "_deltaE_M_fit.png").c_str());
+        c_deltaE_M->Print((std::string(argv[2]) + "/" + tag + "_deltaE_M_fit.pdf").c_str(), "pdf Portrait");
         delete c_deltaE_M;
 
 
