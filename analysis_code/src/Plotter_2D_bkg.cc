@@ -62,9 +62,13 @@ int main(int argc, char* argv[]) {
     loader.SetData({});
     loader.SetBackground(background_legend_list);
 
-    for (const std::string& extension : {std::string(".png"), std::string(".pdf")}) {
-        if (argc == 9) loader.DrawTH2D(variable_name_1.c_str(), variable_name_2.c_str(), (";" + axis_title_1 + ";" + axis_title_2 + ";Number of event").c_str(), (argv[5] + std::string("/") + argv[6] + extension).c_str(), "BOX");
-        else if (argc == 13) loader.DrawTH2D(variable_name_1.c_str(), variable_name_2.c_str(), (";" + axis_title_1 + ";" + axis_title_2 + ";Number of event").c_str(), 50, std::stod(argv[9]), std::stod(argv[10]), 50, std::stod(argv[11]), std::stod(argv[12]), (argv[5] + std::string("/") + argv[6] + extension).c_str(), "BOX");
+    if (argc == 9) {
+        loader.DrawTH2D(variable_name_1.c_str(), variable_name_2.c_str(), (";" + axis_title_1 + ";" + axis_title_2 + ";Number of event").c_str(), (argv[5] + std::string("/") + argv[6] + ".png").c_str(), "BOX");
+        loader.DrawTH2D(variable_name_1.c_str(), variable_name_2.c_str(), (";" + axis_title_1 + ";" + axis_title_2 + ";Number of event").c_str(), (argv[5] + std::string("/") + argv[6] + ".pdf").c_str(), "BOX");
+    }
+    else if (argc == 13) {
+        loader.DrawTH2D(variable_name_1.c_str(), variable_name_2.c_str(), (";" + axis_title_1 + ";" + axis_title_2 + ";Number of event").c_str(), 50, std::stod(argv[9]), std::stod(argv[10]), 50, std::stod(argv[11]), std::stod(argv[12]), (argv[5] + std::string("/") + argv[6] + ".png").c_str(), "BOX");
+        loader.DrawTH2D(variable_name_1.c_str(), variable_name_2.c_str(), (";" + axis_title_1 + ";" + axis_title_2 + ";Number of event").c_str(), 50, std::stod(argv[9]), std::stod(argv[10]), 50, std::stod(argv[11]), std::stod(argv[12]), (argv[5] + std::string("/") + argv[6] + ".pdf").c_str(), "BOX");
     }
 
     loader.end();
