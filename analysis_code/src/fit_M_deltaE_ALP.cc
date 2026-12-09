@@ -176,8 +176,8 @@ int main(int argc, char* argv[]) {
         loader.Cut(("(" + std::to_string(M_inv_full_left) + "< M) && (M < " + std::to_string(M_inv_full_right) + ")").c_str());
         loader.PrintInformation(("========== " + std::to_string(M_inv_full_left) + " < M < " + std::to_string(M_inv_full_right) + " ==========").c_str());
 
-        RooRealVar M_inv("M_inv", "M_inv", M_inv_full_left, M_inv_full_right);
-        RooRealVar deltaE("deltaE", "deltaE", deltaE_full_left, deltaE_full_right);
+        RooRealVar M_inv("M_inv", "M", M_inv_full_left, M_inv_full_right, "GeV/c^{2}");
+        RooRealVar deltaE("deltaE", "#Delta E", deltaE_full_left, deltaE_full_right, "GeV");
         RooRealVar weight("weight", "weight", 0.0, 1.0);
         RooDataSet dataset("dataset", "dataset", RooArgSet(M_inv, deltaE, weight), RooFit::WeightVar("weight"));
 
@@ -189,7 +189,7 @@ int main(int argc, char* argv[]) {
 
         loader.FillDataSet(&dataset, { &M_inv, &deltaE }, { "M", "deltaE" });
 
-        TProfile* deltaE_M_profile = new TProfile("hprof", ";#Delta E_{3#mu} [GeV];M_{3#mu} [GeV]", 100, deltaE_full_left, deltaE_full_right, M_inv_full_left, M_inv_full_right);
+        TProfile* deltaE_M_profile = new TProfile("hprof", ";#Delta E_{3#mu} [GeV];M_{3#mu} [GeV/c^{2}]", 100, deltaE_full_left, deltaE_full_right, M_inv_full_left, M_inv_full_right);
         loader.FillTProfile(deltaE_M_profile, "deltaE", "M");
 
         loader.end();
@@ -253,15 +253,19 @@ int main(int argc, char* argv[]) {
         TLatex latex_M;
         latex_M.SetNDC();
         latex_M.SetTextSize(0.04);
-        latex_M.DrawLatex(0.2, 0.7, ("#mu = " + toStringWithPrecision(mean_M_fit, 4) + " #pm " + toStringWithPrecision(mean_M_fit_error, 4) + " [GeV]").c_str());
-        latex_M.DrawLatex(0.2, 0.6, ("#delta^{left}_{Gauss} = " + toStringWithPrecision(sigma_left_M_fit * 1000.0, 3) + " #pm " + toStringWithPrecision(sigma_left_M_fit_error * 1000.0, 3) + " [MeV]").c_str());
-        latex_M.DrawLatex(0.2, 0.5, ("#delta^{right}_{Gauss} = " + toStringWithPrecision(sigma_right_M_fit * 1000.0, 3) + " #pm " + toStringWithPrecision(sigma_right_M_fit_error * 1000.0, 3) + " [MeV]").c_str());
+        latex_M.DrawLatex(0.2, 0.7, ("#mu = " + toStringWithPrecision(mean_M_fit, 4) + " #pm " + toStringWithPrecision(mean_M_fit_error, 4) + " [GeV/c^{2}]").c_str());
+        latex_M.DrawLatex(0.2, 0.6, ("#delta^{left}_{Gauss} = " + toStringWithPrecision(sigma_left_M_fit * 1000.0, 3) + " #pm " + toStringWithPrecision(sigma_left_M_fit_error * 1000.0, 3) + " [MeV/c^{2}]").c_str());
+        latex_M.DrawLatex(0.2, 0.5, ("#delta^{right}_{Gauss} = " + toStringWithPrecision(sigma_right_M_fit * 1000.0, 3) + " #pm " + toStringWithPrecision(sigma_right_M_fit_error * 1000.0, 3) + " [MeV/c^{2}]").c_str());
 
         c_M->cd();
         TPad* pad2_M = new TPad("pad2_M", "pad2_M", 0.0, 0.0, 1, 0.3);
         pad2_M->SetTopMargin(0.05); pad2_M->SetBottomMargin(0.35); pad2_M->SetLeftMargin(0.15); pad2_M->SetGridx(); pad2_M->Draw(); pad2_M->cd();
         M_inv_pull_frame->GetXaxis()->SetLabelSize(0.12); M_inv_pull_frame->GetXaxis()->SetTitleSize(0.13); M_inv_pull_frame->GetYaxis()->SetTitleOffset(0.4);
         M_inv_pull_frame->GetYaxis()->SetLabelSize(0.12); M_inv_pull_frame->GetYaxis()->SetTitleSize(0.13); M_inv_pull_frame->GetYaxis()->SetTitle("pull"); M_inv_pull_frame->SetTitle("");
+        double pull_M_min = 5.0 * std::floor(M_inv_pull_frame->GetMinimum() / 5.0);
+        double pull_M_max = 5.0 * std::ceil(M_inv_pull_frame->GetMaximum() / 5.0);
+        M_inv_pull_frame->SetMinimum(pull_M_min); M_inv_pull_frame->SetMaximum(pull_M_max);
+        M_inv_pull_frame->GetYaxis()->SetNdivisions(static_cast<int>((pull_M_max - pull_M_min) / 5.0), false);
         M_inv_pull_frame->Draw();
 
         c_M->SetBottomMargin(0.0);
@@ -341,6 +345,10 @@ int main(int argc, char* argv[]) {
         pad2_deltaE->SetTopMargin(0.05); pad2_deltaE->SetBottomMargin(0.35); pad2_deltaE->SetLeftMargin(0.15); pad2_deltaE->SetGridx(); pad2_deltaE->Draw(); pad2_deltaE->cd();
         deltaE_pull_frame->GetXaxis()->SetLabelSize(0.12); deltaE_pull_frame->GetXaxis()->SetTitleSize(0.13); deltaE_pull_frame->GetYaxis()->SetTitleOffset(0.4);
         deltaE_pull_frame->GetYaxis()->SetLabelSize(0.12); deltaE_pull_frame->GetYaxis()->SetTitleSize(0.13); deltaE_pull_frame->GetYaxis()->SetTitle("pull"); deltaE_pull_frame->SetTitle("");
+        double pull_deltaE_min = 5.0 * std::floor(deltaE_pull_frame->GetMinimum() / 5.0);
+        double pull_deltaE_max = 5.0 * std::ceil(deltaE_pull_frame->GetMaximum() / 5.0);
+        deltaE_pull_frame->SetMinimum(pull_deltaE_min); deltaE_pull_frame->SetMaximum(pull_deltaE_max);
+        deltaE_pull_frame->GetYaxis()->SetNdivisions(static_cast<int>((pull_deltaE_max - pull_deltaE_min) / 5.0), false);
         deltaE_pull_frame->Draw();
 
         c_deltaE->SaveAs((std::string(argv[2]) + "/" + tag + "_deltaE_fit.png").c_str());
