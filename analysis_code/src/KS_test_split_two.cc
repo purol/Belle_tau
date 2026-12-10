@@ -142,6 +142,7 @@ int main(int argc, char* argv[]) {
     gStyle->SetOptStat(0);
 
     TCanvas* c_temp = new TCanvas("c", "", 600, 600); c_temp->cd();
+    c_temp->SetLeftMargin(0.14); c_temp->SetBottomMargin(0.14); c_temp->SetRightMargin(0.05);
 
     double background_train_th_max = background_train_th->GetMaximum();
     double signal_train_th_max = signal_train_th->GetMaximum();
@@ -152,15 +153,19 @@ int main(int argc, char* argv[]) {
     background_train_th->SetTitle(""); signal_train_th->SetTitle("");
     background_test_th->SetTitle(""); signal_test_th->SetTitle("");
 
+    background_train_th->GetXaxis()->SetTitle("BDT2 output"); background_train_th->GetYaxis()->SetTitle("Density");
+    background_train_th->GetXaxis()->SetLabelSize(0.045); background_train_th->GetXaxis()->SetTitleSize(0.05); background_train_th->GetXaxis()->SetTitleOffset(1.1);
+    background_train_th->GetYaxis()->SetLabelSize(0.045); background_train_th->GetYaxis()->SetTitleSize(0.05); background_train_th->GetYaxis()->SetTitleOffset(1.2);
+
     background_train_th->Draw("Hist"); signal_train_th->Draw("HistSAME");
     background_test_th->Draw("AP SAME"); signal_test_th->Draw("AP SAME");
 
-    TLegend* legend = new TLegend(0.9, 0.9, 0.6, 0.6);
+    TLegend* legend = new TLegend(0.94, 0.9, 0.6, 0.6);
     legend->AddEntry(signal_train_th, "signal train", "f");
     legend->AddEntry(signal_test_th, "signal test", "lpe");
     legend->AddEntry(background_train_th, "background train", "f");
     legend->AddEntry(background_test_th, "background test", "lpe");
-    legend->SetFillStyle(0); legend->SetLineWidth(0);
+    legend->SetFillStyle(0); legend->SetLineWidth(0); legend->SetTextSize(0.04);
     legend->Draw();
 
     TLatex latex_pvalue;
@@ -170,6 +175,7 @@ int main(int argc, char* argv[]) {
     latex_pvalue.DrawLatex(0.15, 0.8, ("p-value = " + toStringWithPrecision(p_value_background, 3) + " (bkg)").c_str());
 
     c_temp->SaveAs((std::string(argv[6]) + "/" + std::string(argv[7])).c_str());
+    c_temp->Print((std::string(argv[6]) + "/" + std::string(argv[7]).substr(0, std::string(argv[7]).find_last_of('.')) + ".pdf").c_str(), "pdf Portrait");
 
     return 0;
 }
