@@ -380,10 +380,10 @@ def variable_label(name):
 
 def plot_results(summary, matrices, region, output_path):
     plot_df = summary.sort_values("separation", ascending=True, kind="stable")
-    fig, ax = plt.subplots(figsize=(12, max(6, 0.3 * len(plot_df))))
+    fig, ax = plt.subplots(figsize=(12, max(6, 0.36 * len(plot_df))))
     ax.barh([variable_label(name) for name in plot_df["varname"]], plot_df["separation"], color="steelblue")
-    ax.set_xlabel("Separation power $S$")
-    ax.set_title(f"Current Input Variables - Region {region}")
+    ax.set_xlabel("Separation power $S$", fontsize=16)
+    ax.tick_params(axis="both", labelsize=16)
     fig.tight_layout()
     fig.savefig(output_path / f"separation_power_region_{region}.png", dpi=150)
     fig.savefig(output_path / f"separation_power_region_{region}.pdf")
