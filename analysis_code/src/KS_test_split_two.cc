@@ -168,6 +168,9 @@ int main(int argc, char* argv[]) {
     legend->SetFillStyle(0); legend->SetLineWidth(0); legend->SetTextSize(0.04);
     legend->Draw();
 
+    c_temp->SaveAs((std::string(argv[6]) + "/no_pvalue_" + std::string(argv[7])).c_str());
+    c_temp->Print((std::string(argv[6]) + "/no_pvalue_" + std::string(argv[7]).substr(0, std::string(argv[7]).find_last_of('.')) + ".pdf").c_str(), "pdf Portrait");
+
     TLatex latex_pvalue;
     latex_pvalue.SetNDC();
     latex_pvalue.SetTextSize(0.04);
