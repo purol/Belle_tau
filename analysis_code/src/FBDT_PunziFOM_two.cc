@@ -60,7 +60,7 @@ int main(int argc, char* argv[]) {
     loader.Cut(("(" + std::to_string(M_peak - sizeM * M_left_sigma) + "< M) && (M < " + std::to_string(M_peak + sizeM * M_right_sigma) + ")").c_str());
     loader.PrintInformation(("========== -" + std::to_string(sizeM) + " delta < M < " + std::to_string(sizeM) + " delta ==========").c_str());
 
-    loader.DrawPunziFOM(argv[2], 0.0, 1.0, 100, Nevt_SIGNAL, 1.28, 1, (std::string(argv[1])  + "/" + std::string(argv[3]) + "/PunziFOM.png").c_str());
+    loader.DrawPunziFOM({ {argv[2], "BDT threshold #it{t}"} }, 0.0, 1.0, 100, Nevt_SIGNAL, 1.28, 1, (std::string(argv[1])  + "/" + std::string(argv[3]) + "/PunziFOM.pdf").c_str());
 
     loader.end();
 

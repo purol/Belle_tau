@@ -93,7 +93,7 @@ int main(int argc, char* argv[]) {
     loader.Cut(("(" + std::to_string(mass - M_left_cut_value) + "< extraInfo__boALP_M__bc) && (extraInfo__boALP_M__bc <" + std::to_string(mass + M_right_cut_value) + ")").c_str());
     loader.PrintInformation(("========== nominal_mass - " + std::to_string(M_left_cut_value) + " < M_alp < nominal_mass + " + std::to_string(M_right_cut_value) + " ==========").c_str());
 
-    loader.DrawPunziFOM(argv[2], 0.0, 1.0, 100, Nevt_SIGNAL, 1.28, 1, (std::string(argv[1]) + "/" + std::string(argv[3]) + "/alpha_mass" + std::format("{:g}", mass) + "_life" + std::format("{:g}", life) + "_A" + std::to_string(A) + "_B" + std::to_string(B) + "_PunziFOM.png").c_str());
+    loader.DrawPunziFOM({ {argv[2], "BDT threshold #it{t}"} }, 0.0, 1.0, 100, Nevt_SIGNAL, 1.28, 1, (std::string(argv[1]) + "/" + std::string(argv[3]) + "/alpha_mass" + std::format("{:g}", mass) + "_life" + std::format("{:g}", life) + "_A" + std::to_string(A) + "_B" + std::to_string(B) + "_PunziFOM.pdf").c_str());
 
     loader.end();
 
