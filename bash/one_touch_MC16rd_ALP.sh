@@ -231,6 +231,9 @@ wait_job "FBDTFOM"
 bash ${shell_DIR}/submitter_GetABCDBoundary_ALP.sh
 wait_job "ABCDBND"
 
+bash ${shell_DIR}/submitter_Plotter_ABCD_ALP.sh
+wait_job "ABCDPLOT"
+
 bash ${shell_DIR}/submitter_Calculator_ALP.sh
 wait_job "SYSTCAL"
 
