@@ -39,6 +39,24 @@ double GetBDT_ABCD_two(std::vector<double> variables_) {
     else return NAN;
 }
 
+void DrawABCDLabel(double M_, double BDT_, double M_range_, const char* text_) {
+    TLatex label;
+    label.SetTextFont(62);
+    label.SetTextSize(0.045);
+    label.SetTextAlign(22);
+
+    // white outline
+    label.SetTextColor(kWhite);
+    for (int i = -1; i <= 1; i++) {
+        for (int j = -1; j <= 1; j++) {
+            if (i == 0 && j == 0) continue;
+            label.DrawLatex(M_ + i * 0.006 * M_range_, BDT_ + j * 0.005, text_);
+        }
+    }
+    label.SetTextColor(kBlack);
+    label.DrawLatex(M_, BDT_, text_);
+}
+
 void DrawABCD(TH2D* hist_, double M_peak_, double M_left_sigma_, double M_right_sigma_, double BDT_cut_, double sideband_BDT_cut_, const char* filename_) {
     double M_min = M_peak_ - 20 * M_left_sigma_;
     double M_max = M_peak_ + 20 * M_right_sigma_;
@@ -59,26 +77,22 @@ void DrawABCD(TH2D* hist_, double M_peak_, double M_left_sigma_, double M_right_
 
     // ABCD boundaries
     TLine line;
-    line.SetLineWidth(2);
+    line.SetLineWidth(3);
     line.DrawLine(M_min, BDT_cut_, M_max, BDT_cut_);
     line.DrawLine(M_min, sideband_BDT_cut_, M_max, sideband_BDT_cut_);
     line.DrawLine(M_left, sideband_BDT_cut_, M_left, 1.0);
     line.DrawLine(M_right, sideband_BDT_cut_, M_right, 1.0);
 
     // ABCD labels
-    double high = (BDT_cut_ + 1.0) / 2.0;
-    if (BDT_cut_ > 0.93) high = 1.05;
+    double high = 1.05;
     double low = (sideband_BDT_cut_ + BDT_cut_) / 2.0;
-    TLatex label;
-    label.SetTextFont(62);
-    label.SetTextSize(0.045);
-    label.SetTextAlign(22);
-    label.DrawLatex((M_left + M_right) / 2.0, high, "A");
-    label.DrawLatex((M_min + M_left) / 2.0, high, "B");
-    label.DrawLatex((M_right + M_max) / 2.0, high, "B");
-    label.DrawLatex((M_left + M_right) / 2.0, low, "C");
-    label.DrawLatex((M_min + M_left) / 2.0, low, "D");
-    label.DrawLatex((M_right + M_max) / 2.0, low, "D");
+    double M_range = M_max - M_min;
+    DrawABCDLabel((M_left + M_right) / 2.0, high, M_range, "A");
+    DrawABCDLabel((M_min + M_left) / 2.0, high, M_range, "B");
+    DrawABCDLabel((M_right + M_max) / 2.0, high, M_range, "B");
+    DrawABCDLabel((M_left + M_right) / 2.0, low, M_range, "C");
+    DrawABCDLabel((M_min + M_left) / 2.0, low, M_range, "D");
+    DrawABCDLabel((M_right + M_max) / 2.0, low, M_range, "D");
 
     canvas->Print(filename_, "pdf Portrait");
     delete canvas;
