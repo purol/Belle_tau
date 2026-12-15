@@ -258,17 +258,9 @@ bash ${shell_DIR}/submitter_Create_workspace.sh
 wait_job "CRTWS"
 
 bash ${shell_DIR}/submitter_ToyMC.sh
-if [[ $? -ne 0 ]]; then
-  echo "Failed to submit ToyMC jobs. Stopping the one touch analysis."
-  exit 1
-fi
 wait_job "TAUTOY"
 
 bash ${shell_DIR}/submitter_ReadToyMC.sh
-if [[ $? -ne 0 ]]; then
-  echo "Failed to submit ReadToyMC jobs. Stopping the one touch analysis."
-  exit 1
-fi
 wait_job "READTOY"
 
 bash ${shell_DIR}/checker_ToyMC.sh
@@ -286,21 +278,17 @@ wait_job "MERGECLS"
 bash ${shell_DIR}/submitter_ReadCLs.sh
 wait_job "READCLS"
 
+bash ${shell_DIR}/submitter_GetCutFlow_paper.sh
 bash ${shell_DIR}/submitter_Plotter_paper.sh
-if [[ $? -ne 0 ]]; then
-  echo "Failed to submit paper plot jobs. Stopping the one touch analysis."
-  exit 1
-fi
+bash ${shell_DIR}/submitter_Variable_Check.sh
+wait_job "CUTFLOW"
 wait_job "PAPERPLOT"
-
+wait_job "VARCHECK"
 bash ${shell_DIR}/checker_Plotter_paper.sh
 if [[ $? -ne 0 ]]; then
   echo "Unsuccessful paper plots found. Stopping the one touch analysis."
   exit 1
 fi
-
-bash ${shell_DIR}/submitter_Variable_Check.sh
-wait_job "VARCHECK"
 bash ${shell_DIR}/checker_Variable_Check.sh
 if [[ $? -ne 0 ]]; then
   echo "Variable-check execution failed. Stopping the one touch analysis."

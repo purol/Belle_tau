@@ -245,17 +245,9 @@ bash ${shell_DIR}/submitter_Create_workspace_ALP.sh
 wait_job "CRTWS"
 
 bash ${shell_DIR}/submitter_ToyMC_ALP.sh
-if [[ $? -ne 0 ]]; then
-  echo "Failed to submit ToyMC jobs. Stopping the one touch analysis."
-  exit 1
-fi
 wait_job "TAUTOY"
 
 bash ${shell_DIR}/submitter_ReadToyMC_ALP.sh
-if [[ $? -ne 0 ]]; then
-  echo "Failed to submit ReadToyMC jobs. Stopping the one touch analysis."
-  exit 1
-fi
 wait_job "READTOY"
 
 bash ${shell_DIR}/checker_ToyMC_ALP.sh
