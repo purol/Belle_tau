@@ -22,7 +22,7 @@ double M_peak_g;
 double M_left_sigma_g;
 double M_right_sigma_g;
 
-double GetM_deltaE(std::vector<double> variables_) {
+double mapping_function_M_deltaE(std::vector<double> variables_) {
     double M = variables_.at(0);
     double deltaE = variables_.at(1);
 
@@ -45,17 +45,17 @@ void GetCutFlow(const char* input_path_1_, const char* input_path_2_, std::vecto
     loader.RandomBCS();
     loader.IsBCSValid();
 
-    // Use the same candidate for the M and deltaE selection and the ABCD regions.
-    loader.FillCustomizedTH1D(hist_M_deltaE_, { "M", "deltaE" }, GetM_deltaE);
+    // M and deltaE selection and ABCD regions
+    loader.FillCustomizedTH1D(hist_M_deltaE_, { "M", "deltaE" }, mapping_function_M_deltaE);
     loader.FillCustomizedTH1D(hist_ABCD_, { "M", "deltaE", "BDT_output_1", "BDT_output_2" }, mapping_function);
     loader.end();
 }
 
 void PrintCutFlow(const char* selection_, double signal_, double bkg_) {
     printf("========== %s ==========\n", selection_);
-    printf("Signal yield: %.12g\n", signal_);
-    printf("Signal efficiency (%%): %.12g\n", 100.0 * signal_ / Nevt_SIGNAL);
-    printf("Expected background: %.12g\n", bkg_);
+    printf("Signal yield: %lf\n", signal_);
+    printf("Signal efficiency (%%): %lf\n", 100.0 * signal_ / Nevt_SIGNAL);
+    printf("Expected background: %lf\n", bkg_);
 }
 
 int main(int argc, char* argv[]) {
