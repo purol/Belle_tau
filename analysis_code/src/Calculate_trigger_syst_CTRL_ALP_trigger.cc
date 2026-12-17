@@ -676,6 +676,7 @@ int main(int argc, char* argv[]) {
         eff_CDC_given_ECL_MC_slice->GetZaxis()->SetTitle("#epsilon_{C|E} (MC)");
         DrawValidTH2D(eff_CDC_given_ECL_MC_slice, nullptr, true);
         c_eff_CDC_given_ECL_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_CDC_given_ECL_MC" + distance_name + ".png").c_str());
+        c_eff_CDC_given_ECL_MC->Print((std::string(argv[5]) + "/" + plot_name + "_eff_CDC_given_ECL_MC" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_eff_CDC_given_ECL_MC;
 
         // CDC trigger eff given ECL for data
@@ -688,6 +689,7 @@ int main(int argc, char* argv[]) {
         eff_CDC_given_ECL_data_slice->GetZaxis()->SetTitle("#epsilon_{C|E} (data)");
         DrawValidTH2D(eff_CDC_given_ECL_data_slice, nullptr, true);
         c_eff_CDC_given_ECL_data->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_CDC_given_ECL_data" + distance_name + ".png").c_str());
+        c_eff_CDC_given_ECL_data->Print((std::string(argv[5]) + "/" + plot_name + "_eff_CDC_given_ECL_data" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_eff_CDC_given_ECL_data;
 
         // ECL trigger eff given CDC for MC
@@ -700,6 +702,7 @@ int main(int argc, char* argv[]) {
         eff_ECL_given_CDC_MC_slice->GetZaxis()->SetTitle("#epsilon_{E|C} (MC)");
         DrawValidTH2D(eff_ECL_given_CDC_MC_slice, nullptr, true);
         c_eff_ECL_given_CDC_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_ECL_given_CDC_MC" + distance_name + ".png").c_str());
+        c_eff_ECL_given_CDC_MC->Print((std::string(argv[5]) + "/" + plot_name + "_eff_ECL_given_CDC_MC" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_eff_ECL_given_CDC_MC;
 
         // ECL trigger eff given CDC for data
@@ -712,6 +715,7 @@ int main(int argc, char* argv[]) {
         eff_ECL_given_CDC_data_slice->GetZaxis()->SetTitle("#epsilon_{E|C} (data)");
         DrawValidTH2D(eff_ECL_given_CDC_data_slice, nullptr, true);
         c_eff_ECL_given_CDC_data->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_ECL_given_CDC_data" + distance_name + ".png").c_str());
+        c_eff_ECL_given_CDC_data->Print((std::string(argv[5]) + "/" + plot_name + "_eff_ECL_given_CDC_data" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_eff_ECL_given_CDC_data;
 
         // CDC trigger eff for MC
@@ -724,6 +728,7 @@ int main(int argc, char* argv[]) {
         eff_CDC_MC_slice->GetZaxis()->SetTitle("#epsilon_{C} (MC)");
         DrawValidTH2D(eff_CDC_MC_slice, nullptr, true);
         c_eff_CDC_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_CDC_MC" + distance_name + ".png").c_str());
+        c_eff_CDC_MC->Print((std::string(argv[5]) + "/" + plot_name + "_eff_CDC_MC" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_eff_CDC_MC;
 
         // ECL trigger eff for MC
@@ -736,6 +741,7 @@ int main(int argc, char* argv[]) {
         eff_ECL_MC_slice->GetZaxis()->SetTitle("#epsilon_{E} (MC)");
         DrawValidTH2D(eff_ECL_MC_slice, nullptr, true);
         c_eff_ECL_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_ECL_MC" + distance_name + ".png").c_str());
+        c_eff_ECL_MC->Print((std::string(argv[5]) + "/" + plot_name + "_eff_ECL_MC" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_eff_ECL_MC;
 
         // trigger eff for MC
@@ -748,6 +754,7 @@ int main(int argc, char* argv[]) {
         eff_trigger_MC_slice->GetZaxis()->SetTitle("Trigger efficiency");
         DrawValidTH2D(eff_trigger_MC_slice, nullptr, true);
         c_eff_trigger_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_trigger_MC" + distance_name + ".png").c_str());
+        c_eff_trigger_MC->Print((std::string(argv[5]) + "/" + plot_name + "_eff_trigger_MC" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_eff_trigger_MC;
 
         // 1-inefficiency estimate for MC
@@ -760,6 +767,7 @@ int main(int argc, char* argv[]) {
         eff_trigger_1ineff_MC_slice->GetZaxis()->SetTitle("Trigger efficiency (1-inefficiency, MC)");
         DrawValidTH2D(eff_trigger_1ineff_MC_slice, nullptr, true);
         c_eff_trigger_1ineff_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_trigger_1ineff_MC" + distance_name + ".png").c_str());
+        c_eff_trigger_1ineff_MC->Print((std::string(argv[5]) + "/" + plot_name + "_eff_trigger_1ineff_MC" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_eff_trigger_1ineff_MC;
 
         // 1-inefficiency estimate for data
@@ -772,6 +780,7 @@ int main(int argc, char* argv[]) {
         eff_trigger_1ineff_data_slice->GetZaxis()->SetTitle("Trigger efficiency (1-inefficiency, data)");
         DrawValidTH2D(eff_trigger_1ineff_data_slice, nullptr, true);
         c_eff_trigger_1ineff_data->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_trigger_1ineff_data" + distance_name + ".png").c_str());
+        c_eff_trigger_1ineff_data->Print((std::string(argv[5]) + "/" + plot_name + "_eff_trigger_1ineff_data" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_eff_trigger_1ineff_data;
 
         // r CDC
@@ -781,6 +790,7 @@ int main(int argc, char* argv[]) {
         r_CDC_slice->SetStats(false);
         DrawValidTH2D(r_CDC_slice, valid_category_weight_slice);
         c_r_CDC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_r_CDC" + distance_name + ".png").c_str());
+        c_r_CDC->Print((std::string(argv[5]) + "/" + plot_name + "_r_CDC" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_r_CDC;
 
         // r ECL
@@ -790,6 +800,7 @@ int main(int argc, char* argv[]) {
         r_ECL_slice->SetStats(false);
         DrawValidTH2D(r_ECL_slice, valid_category_weight_slice);
         c_r_ECL->SaveAs((std::string(argv[5]) + "/" + plot_name + "_r_ECL" + distance_name + ".png").c_str());
+        c_r_ECL->Print((std::string(argv[5]) + "/" + plot_name + "_r_ECL" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_r_ECL;
 
         // weight both
@@ -799,6 +810,7 @@ int main(int argc, char* argv[]) {
         weight_both_slice->SetStats(false);
         DrawValidTH2D(weight_both_slice, valid_category_weight_slice);
         c_weight_both->SaveAs((std::string(argv[5]) + "/" + plot_name + "_weight_both" + distance_name + ".png").c_str());
+        c_weight_both->Print((std::string(argv[5]) + "/" + plot_name + "_weight_both" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_weight_both;
 
         delete r_CDC_slice;
