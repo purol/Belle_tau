@@ -178,6 +178,12 @@ int main(int argc, char* argv[]) {
     TH2D* hist_11_data = new TH2D("hist_11_data", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
 
     // efficiency matrix
+    TH2D* eff_CDC_given_ECL_MC = new TH2D("eff_CDC_given_ECL_MC", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
+    TH2D* eff_CDC_given_ECL_data = new TH2D("eff_CDC_given_ECL_data", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
+    TH2D* eff_ECL_given_CDC_MC = new TH2D("eff_ECL_given_CDC_MC", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
+    TH2D* eff_ECL_given_CDC_data = new TH2D("eff_ECL_given_CDC_data", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
+    TH2D* eff_CDC_MC = new TH2D("eff_CDC_MC", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
+    TH2D* eff_ECL_MC = new TH2D("eff_ECL_MC", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
     TH2D* eff_trigger_MC = new TH2D("eff_trigger_MC", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
     TH2D* eff_trigger_1ineff_MC = new TH2D("eff_trigger_1ineff_MC", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
     TH2D* eff_trigger_1ineff_data = new TH2D("eff_trigger_1ineff_data", (histogram_title + ";arbitrary unit").c_str(), nbins1, min1, max1, nbins2, min2, max2);
@@ -290,6 +296,106 @@ int main(int argc, char* argv[]) {
         loader_11_data.Cut(CDC_pass.c_str());
         loader_11_data.FillTH2D(hist_11_data, used_variables.at(0).c_str(), used_variables.at(1).c_str());
         loader_11_data.end();
+    }
+
+    // get conditional trigger eff for MC and data
+    std::vector<TH2D*> conditional_efficiencies = { eff_CDC_given_ECL_MC, eff_CDC_given_ECL_data, eff_ECL_given_CDC_MC, eff_ECL_given_CDC_data };
+    std::vector<TH2D*> histograms_pass = { hist_11_MC, hist_11_data, hist_11_MC, hist_11_data };
+    std::vector<TH2D*> histograms_fail = { hist_10_MC, hist_10_data, hist_01_MC, hist_01_data };
+
+    for (int ix = 1; ix <= nbins1; ++ix) {
+        for (int iy = 1; iy <= nbins2; ++iy) {
+            const int bin = eff_trigger_MC->GetBin(ix, iy);
+
+            for (int i = 0; i < conditional_efficiencies.size(); i++) {
+                conditional_efficiencies.at(i)->SetBinContent(bin, -1.0);
+                conditional_efficiencies.at(i)->SetBinError(bin, 0.0);
+
+                const double pass = histograms_pass.at(i)->GetBinContent(bin);
+                const double fail = histograms_fail.at(i)->GetBinContent(bin);
+                const double total = pass + fail;
+                if (!(pass >= 0.0 && fail >= 0.0 && total > 0.0) || !std::isfinite(total)) continue;
+
+                const double var_pass = std::pow(histograms_pass.at(i)->GetBinError(bin), 2);
+                const double var_fail = std::pow(histograms_fail.at(i)->GetBinError(bin), 2);
+                const double eff = pass / total;
+                const double var_eff = ((1.0 - eff) * (1.0 - eff) * var_pass + eff * eff * var_fail) / (total * total);
+                if (!std::isfinite(var_eff)) continue;
+
+                conditional_efficiencies.at(i)->SetBinContent(bin, eff);
+                conditional_efficiencies.at(i)->SetBinError(bin, std::sqrt(var_eff));
+            }
+        }
+    }
+
+    // get CDC trigger eff for MC
+    for (int ix = 1; ix <= nbins1; ++ix) {
+        for (int iy = 1; iy <= nbins2; ++iy) {
+            const int bin = eff_CDC_MC->GetBin(ix, iy);
+
+            const double pass = hist_01_MC->GetBinContent(bin) + hist_11_MC->GetBinContent(bin);
+
+            const double fail = hist_00_MC->GetBinContent(bin) + hist_10_MC->GetBinContent(bin);
+            const double total = pass + fail;
+
+            if (!(pass >= 0.0 && fail >= 0.0 && total > 0.0) || !std::isfinite(total)) {
+                // just set eff = -1
+
+                eff_CDC_MC->SetBinContent(bin, -1.0);
+                eff_CDC_MC->SetBinError(bin, 0.0);
+                continue;
+            }
+
+            const double var_pass = std::pow(hist_01_MC->GetBinError(bin), 2) + std::pow(hist_11_MC->GetBinError(bin), 2);
+
+            const double var_fail = std::pow(hist_00_MC->GetBinError(bin), 2) + std::pow(hist_10_MC->GetBinError(bin), 2);
+
+            const double eff = pass / total;
+            const double var_eff = ((1.0 - eff) * (1.0 - eff) * var_pass + eff * eff * var_fail) / (total * total);
+            if (!std::isfinite(var_eff)) {
+                eff_CDC_MC->SetBinContent(bin, -1.0);
+                eff_CDC_MC->SetBinError(bin, 0.0);
+                continue;
+            }
+
+            eff_CDC_MC->SetBinContent(bin, eff);
+            eff_CDC_MC->SetBinError(bin, std::sqrt(var_eff));
+        }
+    }
+
+    // get ECL trigger eff for MC
+    for (int ix = 1; ix <= nbins1; ++ix) {
+        for (int iy = 1; iy <= nbins2; ++iy) {
+            const int bin = eff_ECL_MC->GetBin(ix, iy);
+
+            const double pass = hist_10_MC->GetBinContent(bin) + hist_11_MC->GetBinContent(bin);
+
+            const double fail = hist_00_MC->GetBinContent(bin) + hist_01_MC->GetBinContent(bin);
+            const double total = pass + fail;
+
+            if (!(pass >= 0.0 && fail >= 0.0 && total > 0.0) || !std::isfinite(total)) {
+                // just set eff = -1
+
+                eff_ECL_MC->SetBinContent(bin, -1.0);
+                eff_ECL_MC->SetBinError(bin, 0.0);
+                continue;
+            }
+
+            const double var_pass = std::pow(hist_10_MC->GetBinError(bin), 2) + std::pow(hist_11_MC->GetBinError(bin), 2);
+
+            const double var_fail = std::pow(hist_00_MC->GetBinError(bin), 2) + std::pow(hist_01_MC->GetBinError(bin), 2);
+
+            const double eff = pass / total;
+            const double var_eff = ((1.0 - eff) * (1.0 - eff) * var_pass + eff * eff * var_fail) / (total * total);
+            if (!std::isfinite(var_eff)) {
+                eff_ECL_MC->SetBinContent(bin, -1.0);
+                eff_ECL_MC->SetBinError(bin, 0.0);
+                continue;
+            }
+
+            eff_ECL_MC->SetBinContent(bin, eff);
+            eff_ECL_MC->SetBinError(bin, std::sqrt(var_eff));
+        }
     }
 
     // get trigger eff for MC
@@ -449,6 +555,12 @@ int main(int argc, char* argv[]) {
         return 1;
     }
     for (int i = 0; i < category_histograms.size(); i++) category_histograms.at(i)->Write();
+    eff_CDC_given_ECL_MC->Write();
+    eff_CDC_given_ECL_data->Write();
+    eff_ECL_given_CDC_MC->Write();
+    eff_ECL_given_CDC_data->Write();
+    eff_CDC_MC->Write();
+    eff_ECL_MC->Write();
     eff_trigger_MC->Write();
     eff_trigger_1ineff_MC->Write();
     eff_trigger_1ineff_data->Write();
@@ -466,6 +578,78 @@ int main(int argc, char* argv[]) {
     std::string plot_name = std::string(argv[6]);
     const std::size_t extension_pos = plot_name.find_last_of('.');
     if (extension_pos != std::string::npos) plot_name = plot_name.substr(0, extension_pos);
+
+    // CDC trigger eff given ECL for MC
+    TCanvas* c_eff_CDC_given_ECL_MC = new TCanvas("c_eff_CDC_given_ECL_MC", "", 1400, 800);
+    c_eff_CDC_given_ECL_MC->cd();
+    c_eff_CDC_given_ECL_MC->SetRightMargin(0.18);
+    c_eff_CDC_given_ECL_MC->SetFillColor(0);
+    c_eff_CDC_given_ECL_MC->SetFrameFillColor(0);
+    eff_CDC_given_ECL_MC->SetStats(false);
+    eff_CDC_given_ECL_MC->GetZaxis()->SetTitle("#epsilon_{C|E} (MC)");
+    DrawValidTH2D(eff_CDC_given_ECL_MC, nullptr, true);
+    c_eff_CDC_given_ECL_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_CDC_given_ECL_MC.png").c_str());
+    delete c_eff_CDC_given_ECL_MC;
+
+    // CDC trigger eff given ECL for data
+    TCanvas* c_eff_CDC_given_ECL_data = new TCanvas("c_eff_CDC_given_ECL_data", "", 1400, 800);
+    c_eff_CDC_given_ECL_data->cd();
+    c_eff_CDC_given_ECL_data->SetRightMargin(0.18);
+    c_eff_CDC_given_ECL_data->SetFillColor(0);
+    c_eff_CDC_given_ECL_data->SetFrameFillColor(0);
+    eff_CDC_given_ECL_data->SetStats(false);
+    eff_CDC_given_ECL_data->GetZaxis()->SetTitle("#epsilon_{C|E} (data)");
+    DrawValidTH2D(eff_CDC_given_ECL_data, nullptr, true);
+    c_eff_CDC_given_ECL_data->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_CDC_given_ECL_data.png").c_str());
+    delete c_eff_CDC_given_ECL_data;
+
+    // ECL trigger eff given CDC for MC
+    TCanvas* c_eff_ECL_given_CDC_MC = new TCanvas("c_eff_ECL_given_CDC_MC", "", 1400, 800);
+    c_eff_ECL_given_CDC_MC->cd();
+    c_eff_ECL_given_CDC_MC->SetRightMargin(0.18);
+    c_eff_ECL_given_CDC_MC->SetFillColor(0);
+    c_eff_ECL_given_CDC_MC->SetFrameFillColor(0);
+    eff_ECL_given_CDC_MC->SetStats(false);
+    eff_ECL_given_CDC_MC->GetZaxis()->SetTitle("#epsilon_{E|C} (MC)");
+    DrawValidTH2D(eff_ECL_given_CDC_MC, nullptr, true);
+    c_eff_ECL_given_CDC_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_ECL_given_CDC_MC.png").c_str());
+    delete c_eff_ECL_given_CDC_MC;
+
+    // ECL trigger eff given CDC for data
+    TCanvas* c_eff_ECL_given_CDC_data = new TCanvas("c_eff_ECL_given_CDC_data", "", 1400, 800);
+    c_eff_ECL_given_CDC_data->cd();
+    c_eff_ECL_given_CDC_data->SetRightMargin(0.18);
+    c_eff_ECL_given_CDC_data->SetFillColor(0);
+    c_eff_ECL_given_CDC_data->SetFrameFillColor(0);
+    eff_ECL_given_CDC_data->SetStats(false);
+    eff_ECL_given_CDC_data->GetZaxis()->SetTitle("#epsilon_{E|C} (data)");
+    DrawValidTH2D(eff_ECL_given_CDC_data, nullptr, true);
+    c_eff_ECL_given_CDC_data->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_ECL_given_CDC_data.png").c_str());
+    delete c_eff_ECL_given_CDC_data;
+
+    // CDC trigger eff for MC
+    TCanvas* c_eff_CDC_MC = new TCanvas("c_eff_CDC_MC", "", 1400, 800);
+    c_eff_CDC_MC->cd();
+    c_eff_CDC_MC->SetRightMargin(0.18);
+    c_eff_CDC_MC->SetFillColor(0);
+    c_eff_CDC_MC->SetFrameFillColor(0);
+    eff_CDC_MC->SetStats(false);
+    eff_CDC_MC->GetZaxis()->SetTitle("#epsilon_{C} (MC)");
+    DrawValidTH2D(eff_CDC_MC, nullptr, true);
+    c_eff_CDC_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_CDC_MC.png").c_str());
+    delete c_eff_CDC_MC;
+
+    // ECL trigger eff for MC
+    TCanvas* c_eff_ECL_MC = new TCanvas("c_eff_ECL_MC", "", 1400, 800);
+    c_eff_ECL_MC->cd();
+    c_eff_ECL_MC->SetRightMargin(0.18);
+    c_eff_ECL_MC->SetFillColor(0);
+    c_eff_ECL_MC->SetFrameFillColor(0);
+    eff_ECL_MC->SetStats(false);
+    eff_ECL_MC->GetZaxis()->SetTitle("#epsilon_{E} (MC)");
+    DrawValidTH2D(eff_ECL_MC, nullptr, true);
+    c_eff_ECL_MC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_eff_ECL_MC.png").c_str());
+    delete c_eff_ECL_MC;
 
     // trigger eff for MC
     TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 1400, 800);
