@@ -81,14 +81,23 @@ void DrawValidTH2D(TH2D* histogram_, TH2D* valid_ = nullptr, bool fixed_range_ =
     }
     plot->SetMinimum(min_value);
     plot->SetMaximum(max_value);
+
+    gPad->SetLeftMargin(0.078);
+    gPad->SetBottomMargin(0.14);
+    gPad->SetTopMargin(0.05);
+    plot->GetXaxis()->SetTitle("Highest #it{p}_{T} (GeV/#it{c})");
+    plot->GetYaxis()->SetTitle("Lowest #it{p}_{T} (GeV/#it{c})");
+    plot->GetXaxis()->SetTitleSize(0.047); plot->GetXaxis()->SetLabelSize(0.034); plot->GetXaxis()->SetTitleOffset(0.95);
+    plot->GetYaxis()->SetTitleSize(0.047); plot->GetYaxis()->SetLabelSize(0.034); plot->GetYaxis()->SetTitleOffset(0.62);
+    plot->GetZaxis()->SetTitleSize(0.047); plot->GetZaxis()->SetLabelSize(0.034); plot->GetZaxis()->SetTitleOffset(0.87);
     plot->GetXaxis()->SetTickLength(0.01);
     plot->GetYaxis()->SetTickLength(0.01);
     plot->DrawCopy("COLZ");
 
     // print bin values and statistical errors
     TLatex text;
-    text.SetTextFont(42);
-    text.SetTextSize(0.0264);
+    text.SetTextFont(132);
+    text.SetTextSize(0.030);
     text.SetTextAlign(22);
     for (int ix = 1; ix <= histogram_->GetNbinsX(); ix++) {
         for (int iy = 1; iy <= histogram_->GetNbinsY(); iy++) {
@@ -96,7 +105,7 @@ void DrawValidTH2D(TH2D* histogram_, TH2D* valid_ = nullptr, bool fixed_range_ =
             double value = histogram_->GetBinContent(bin);
             if (!(std::isfinite(value) && ((valid_ == nullptr && value >= 0.0) || (valid_ != nullptr && valid_->GetBinContent(bin) > 0.5)))) continue;
             char label[100];
-            snprintf(label, sizeof(label), "%.2f #pm %.2f", value, histogram_->GetBinError(bin));
+            snprintf(label, sizeof(label), "%.2f#pm%.2f", value, histogram_->GetBinError(bin));
             text.SetTextColor(kBlack);
             if (value < min_value + 0.4 * (max_value - min_value)) text.SetTextColor(kWhite);
             text.DrawLatex(histogram_->GetXaxis()->GetBinCenter(ix), histogram_->GetYaxis()->GetBinCenter(iy), label);
@@ -580,9 +589,9 @@ int main(int argc, char* argv[]) {
     if (extension_pos != std::string::npos) plot_name = plot_name.substr(0, extension_pos);
 
     // CDC trigger eff given ECL for MC
-    TCanvas* c_eff_CDC_given_ECL_MC = new TCanvas("c_eff_CDC_given_ECL_MC", "", 1400, 800);
+    TCanvas* c_eff_CDC_given_ECL_MC = new TCanvas("c_eff_CDC_given_ECL_MC", "", 1400, 880);
     c_eff_CDC_given_ECL_MC->cd();
-    c_eff_CDC_given_ECL_MC->SetRightMargin(0.18);
+    c_eff_CDC_given_ECL_MC->SetRightMargin(0.15);
     c_eff_CDC_given_ECL_MC->SetFillColor(0);
     c_eff_CDC_given_ECL_MC->SetFrameFillColor(0);
     eff_CDC_given_ECL_MC->SetStats(false);
@@ -593,9 +602,9 @@ int main(int argc, char* argv[]) {
     delete c_eff_CDC_given_ECL_MC;
 
     // CDC trigger eff given ECL for data
-    TCanvas* c_eff_CDC_given_ECL_data = new TCanvas("c_eff_CDC_given_ECL_data", "", 1400, 800);
+    TCanvas* c_eff_CDC_given_ECL_data = new TCanvas("c_eff_CDC_given_ECL_data", "", 1400, 880);
     c_eff_CDC_given_ECL_data->cd();
-    c_eff_CDC_given_ECL_data->SetRightMargin(0.18);
+    c_eff_CDC_given_ECL_data->SetRightMargin(0.15);
     c_eff_CDC_given_ECL_data->SetFillColor(0);
     c_eff_CDC_given_ECL_data->SetFrameFillColor(0);
     eff_CDC_given_ECL_data->SetStats(false);
@@ -606,9 +615,9 @@ int main(int argc, char* argv[]) {
     delete c_eff_CDC_given_ECL_data;
 
     // ECL trigger eff given CDC for MC
-    TCanvas* c_eff_ECL_given_CDC_MC = new TCanvas("c_eff_ECL_given_CDC_MC", "", 1400, 800);
+    TCanvas* c_eff_ECL_given_CDC_MC = new TCanvas("c_eff_ECL_given_CDC_MC", "", 1400, 880);
     c_eff_ECL_given_CDC_MC->cd();
-    c_eff_ECL_given_CDC_MC->SetRightMargin(0.18);
+    c_eff_ECL_given_CDC_MC->SetRightMargin(0.15);
     c_eff_ECL_given_CDC_MC->SetFillColor(0);
     c_eff_ECL_given_CDC_MC->SetFrameFillColor(0);
     eff_ECL_given_CDC_MC->SetStats(false);
@@ -619,9 +628,9 @@ int main(int argc, char* argv[]) {
     delete c_eff_ECL_given_CDC_MC;
 
     // ECL trigger eff given CDC for data
-    TCanvas* c_eff_ECL_given_CDC_data = new TCanvas("c_eff_ECL_given_CDC_data", "", 1400, 800);
+    TCanvas* c_eff_ECL_given_CDC_data = new TCanvas("c_eff_ECL_given_CDC_data", "", 1400, 880);
     c_eff_ECL_given_CDC_data->cd();
-    c_eff_ECL_given_CDC_data->SetRightMargin(0.18);
+    c_eff_ECL_given_CDC_data->SetRightMargin(0.15);
     c_eff_ECL_given_CDC_data->SetFillColor(0);
     c_eff_ECL_given_CDC_data->SetFrameFillColor(0);
     eff_ECL_given_CDC_data->SetStats(false);
@@ -632,9 +641,9 @@ int main(int argc, char* argv[]) {
     delete c_eff_ECL_given_CDC_data;
 
     // CDC trigger eff for MC
-    TCanvas* c_eff_CDC_MC = new TCanvas("c_eff_CDC_MC", "", 1400, 800);
+    TCanvas* c_eff_CDC_MC = new TCanvas("c_eff_CDC_MC", "", 1400, 880);
     c_eff_CDC_MC->cd();
-    c_eff_CDC_MC->SetRightMargin(0.18);
+    c_eff_CDC_MC->SetRightMargin(0.15);
     c_eff_CDC_MC->SetFillColor(0);
     c_eff_CDC_MC->SetFrameFillColor(0);
     eff_CDC_MC->SetStats(false);
@@ -645,9 +654,9 @@ int main(int argc, char* argv[]) {
     delete c_eff_CDC_MC;
 
     // ECL trigger eff for MC
-    TCanvas* c_eff_ECL_MC = new TCanvas("c_eff_ECL_MC", "", 1400, 800);
+    TCanvas* c_eff_ECL_MC = new TCanvas("c_eff_ECL_MC", "", 1400, 880);
     c_eff_ECL_MC->cd();
-    c_eff_ECL_MC->SetRightMargin(0.18);
+    c_eff_ECL_MC->SetRightMargin(0.15);
     c_eff_ECL_MC->SetFillColor(0);
     c_eff_ECL_MC->SetFrameFillColor(0);
     eff_ECL_MC->SetStats(false);
@@ -658,9 +667,9 @@ int main(int argc, char* argv[]) {
     delete c_eff_ECL_MC;
 
     // trigger eff for MC
-    TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 1400, 800);
+    TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 1400, 880);
     c_eff_trigger_MC->cd();
-    c_eff_trigger_MC->SetRightMargin(0.18);
+    c_eff_trigger_MC->SetRightMargin(0.15);
     c_eff_trigger_MC->SetFillColor(0);
     c_eff_trigger_MC->SetFrameFillColor(0);
     eff_trigger_MC->SetStats(false);
@@ -671,9 +680,9 @@ int main(int argc, char* argv[]) {
     delete c_eff_trigger_MC;
 
     // 1-inefficiency estimate for MC
-    TCanvas* c_eff_trigger_1ineff_MC = new TCanvas("c_eff_trigger_1ineff_MC", "", 1400, 800);
+    TCanvas* c_eff_trigger_1ineff_MC = new TCanvas("c_eff_trigger_1ineff_MC", "", 1400, 880);
     c_eff_trigger_1ineff_MC->cd();
-    c_eff_trigger_1ineff_MC->SetRightMargin(0.18);
+    c_eff_trigger_1ineff_MC->SetRightMargin(0.15);
     c_eff_trigger_1ineff_MC->SetFillColor(0);
     c_eff_trigger_1ineff_MC->SetFrameFillColor(0);
     eff_trigger_1ineff_MC->SetStats(false);
@@ -684,9 +693,9 @@ int main(int argc, char* argv[]) {
     delete c_eff_trigger_1ineff_MC;
 
     // 1-inefficiency estimate for data
-    TCanvas* c_eff_trigger_1ineff_data = new TCanvas("c_eff_trigger_1ineff_data", "", 1400, 800);
+    TCanvas* c_eff_trigger_1ineff_data = new TCanvas("c_eff_trigger_1ineff_data", "", 1400, 880);
     c_eff_trigger_1ineff_data->cd();
-    c_eff_trigger_1ineff_data->SetRightMargin(0.18);
+    c_eff_trigger_1ineff_data->SetRightMargin(0.15);
     c_eff_trigger_1ineff_data->SetFillColor(0);
     c_eff_trigger_1ineff_data->SetFrameFillColor(0);
     eff_trigger_1ineff_data->SetStats(false);
@@ -697,29 +706,31 @@ int main(int argc, char* argv[]) {
     delete c_eff_trigger_1ineff_data;
 
     // r CDC
-    TCanvas* c_r_CDC = new TCanvas("c_r_CDC", "", 1400, 800);
+    TCanvas* c_r_CDC = new TCanvas("c_r_CDC", "", 1400, 880);
     c_r_CDC->cd();
-    c_r_CDC->SetRightMargin(0.18);
+    c_r_CDC->SetRightMargin(0.15);
     r_CDC->SetStats(false);
+    r_CDC->GetZaxis()->SetTitle("r_{C}");
     DrawValidTH2D(r_CDC, valid_category_weight);
     c_r_CDC->SaveAs((std::string(argv[5]) + "/" + plot_name + "_r_CDC" + ".png").c_str());
     c_r_CDC->Print((std::string(argv[5]) + "/" + plot_name + "_r_CDC" + ".pdf").c_str(), "pdf Portrait");
     delete c_r_CDC;
 
     // r ECL
-    TCanvas* c_r_ECL = new TCanvas("c_r_ECL", "", 1400, 800);
+    TCanvas* c_r_ECL = new TCanvas("c_r_ECL", "", 1400, 880);
     c_r_ECL->cd();
-    c_r_ECL->SetRightMargin(0.18);
+    c_r_ECL->SetRightMargin(0.15);
     r_ECL->SetStats(false);
+    r_ECL->GetZaxis()->SetTitle("r_{E}");
     DrawValidTH2D(r_ECL, valid_category_weight);
     c_r_ECL->SaveAs((std::string(argv[5]) + "/" + plot_name + "_r_ECL" + ".png").c_str());
     c_r_ECL->Print((std::string(argv[5]) + "/" + plot_name + "_r_ECL" + ".pdf").c_str(), "pdf Portrait");
     delete c_r_ECL;
 
     // weight both
-    TCanvas* c_weight_both = new TCanvas("c_weight_both", "", 1400, 800);
+    TCanvas* c_weight_both = new TCanvas("c_weight_both", "", 1400, 880);
     c_weight_both->cd();
-    c_weight_both->SetRightMargin(0.18);
+    c_weight_both->SetRightMargin(0.15);
     weight_both->SetStats(false);
     DrawValidTH2D(weight_both, valid_category_weight);
     c_weight_both->SaveAs((std::string(argv[5]) + "/" + plot_name + "_weight_both" + ".png").c_str());
