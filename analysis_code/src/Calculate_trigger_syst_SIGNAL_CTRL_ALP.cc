@@ -241,7 +241,10 @@ int main(int argc, char* argv[]) {
     file.Close();
     // plot absolute trigger efficiency in each distance bin
     for (int iz = 1; iz <= nbins3; iz++) {
-        std::string distance_name = "_distance_" + std::format("{:g}", distance_bins.at(iz - 1)) + "_" + std::format("{:g}", distance_bins.at(iz));
+        std::string distance_low = std::format("{:g}", distance_bins.at(iz - 1));
+        std::string distance_high = std::format("{:g}", distance_bins.at(iz));
+        std::string distance_name = "_distance_" + distance_low + "_" + distance_high;
+        std::string distance_title = distance_low + " #leq ALP flight distance < " + distance_high + " cm";
         std::string slice_title = ";" + used_variables.at(0) + ";" + used_variables.at(1) + ";Trigger efficiency";
         TH2D* eff_trigger_MC_slice = new TH2D(("eff_trigger_MC" + distance_name).c_str(), slice_title.c_str(), nbins1, bins1.data(), nbins2, bins2.data());
         for (int ix = 1; ix <= nbins1; ix++) {
@@ -251,20 +254,36 @@ int main(int argc, char* argv[]) {
                 eff_trigger_MC_slice->SetBinError(ix, iy, eff_trigger_MC->GetBinError(bin));
             }
         }
-        TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 1400, 800);
+        TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 1400, 880);
         c_eff_trigger_MC->cd();
-        c_eff_trigger_MC->SetRightMargin(0.18);
+        c_eff_trigger_MC->SetRightMargin(0.15);
+        c_eff_trigger_MC->SetLeftMargin(0.078);
+        c_eff_trigger_MC->SetBottomMargin(0.14);
+        c_eff_trigger_MC->SetTopMargin(0.11);
+        c_eff_trigger_MC->SetFillColor(0);
+        c_eff_trigger_MC->SetFrameFillColor(0);
         eff_trigger_MC_slice->SetStats(false);
         eff_trigger_MC_slice->SetMinimum(0.0);
         eff_trigger_MC_slice->SetMaximum(1.0);
+        eff_trigger_MC_slice->GetXaxis()->SetTitle("Highest #it{p}_{T} (GeV/#it{c})");
+        eff_trigger_MC_slice->GetYaxis()->SetTitle("Lowest #it{p}_{T} (GeV/#it{c})");
+        eff_trigger_MC_slice->GetXaxis()->SetTitleSize(0.047); eff_trigger_MC_slice->GetXaxis()->SetLabelSize(0.034); eff_trigger_MC_slice->GetXaxis()->SetTitleOffset(0.95);
+        eff_trigger_MC_slice->GetYaxis()->SetTitleSize(0.047); eff_trigger_MC_slice->GetYaxis()->SetLabelSize(0.034); eff_trigger_MC_slice->GetYaxis()->SetTitleOffset(0.62);
+        eff_trigger_MC_slice->GetZaxis()->SetTitleSize(0.047); eff_trigger_MC_slice->GetZaxis()->SetLabelSize(0.034); eff_trigger_MC_slice->GetZaxis()->SetTitleOffset(0.87);
         eff_trigger_MC_slice->GetXaxis()->SetTickLength(0.01);
         eff_trigger_MC_slice->GetYaxis()->SetTickLength(0.01);
         eff_trigger_MC_slice->Draw("COLZ");
 
+        TLatex title;
+        title.SetTextFont(42);
+        title.SetTextSize(0.047);
+        title.SetTextAlign(22);
+        title.DrawLatexNDC(0.5, 0.945, distance_title.c_str());
+
         // print bin values and statistical errors
         TLatex text;
-        text.SetTextFont(42);
-        text.SetTextSize(0.0264);
+        text.SetTextFont(132);
+        text.SetTextSize(0.036);
         text.SetTextAlign(22);
         for (int ix = 1; ix <= eff_trigger_MC_slice->GetNbinsX(); ix++) {
             for (int iy = 1; iy <= eff_trigger_MC_slice->GetNbinsY(); iy++) {
@@ -272,13 +291,14 @@ int main(int argc, char* argv[]) {
                 double value = eff_trigger_MC_slice->GetBinContent(bin);
                 if (!(std::isfinite(value) && value >= 0.0)) continue;
                 char label[100];
-                snprintf(label, sizeof(label), "%.2f #pm %.2f", value, eff_trigger_MC_slice->GetBinError(bin));
+                snprintf(label, sizeof(label), "%.2f#pm%.2f", value, eff_trigger_MC_slice->GetBinError(bin));
                 text.SetTextColor(kBlack);
                 if (value < 0.4) text.SetTextColor(kWhite);
                 text.DrawLatex(eff_trigger_MC_slice->GetXaxis()->GetBinCenter(ix), eff_trigger_MC_slice->GetYaxis()->GetBinCenter(iy), label);
             }
         }
         c_eff_trigger_MC->SaveAs((std::string(argv[4]) + "/" + output_name + "_eff_trigger_MC" + distance_name + ".png").c_str());
+        c_eff_trigger_MC->Print((std::string(argv[4]) + "/" + output_name + "_eff_trigger_MC" + distance_name + ".pdf").c_str(), "pdf Portrait");
         delete c_eff_trigger_MC;
         delete eff_trigger_MC_slice;
     }

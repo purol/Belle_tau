@@ -188,21 +188,31 @@ int main(int argc, char* argv[]) {
     efficiencies.Write();
     file.Close();
     // plot absolute trigger efficiency
-    TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 1400, 800);
+    TCanvas* c_eff_trigger_MC = new TCanvas("c_eff_trigger_MC", "", 1400, 880);
     c_eff_trigger_MC->cd();
-    c_eff_trigger_MC->SetRightMargin(0.18);
+    c_eff_trigger_MC->SetRightMargin(0.15);
+    c_eff_trigger_MC->SetLeftMargin(0.078);
+    c_eff_trigger_MC->SetBottomMargin(0.14);
+    c_eff_trigger_MC->SetTopMargin(0.05);
+    c_eff_trigger_MC->SetFillColor(0);
+    c_eff_trigger_MC->SetFrameFillColor(0);
     eff_trigger_MC->SetStats(false);
     eff_trigger_MC->GetZaxis()->SetTitle("Trigger efficiency");
     eff_trigger_MC->SetMinimum(0.0);
     eff_trigger_MC->SetMaximum(1.0);
+    eff_trigger_MC->GetXaxis()->SetTitle("Highest #it{p}_{T} (GeV/#it{c})");
+    eff_trigger_MC->GetYaxis()->SetTitle("Lowest #it{p}_{T} (GeV/#it{c})");
+    eff_trigger_MC->GetXaxis()->SetTitleSize(0.047); eff_trigger_MC->GetXaxis()->SetLabelSize(0.034); eff_trigger_MC->GetXaxis()->SetTitleOffset(0.95);
+    eff_trigger_MC->GetYaxis()->SetTitleSize(0.047); eff_trigger_MC->GetYaxis()->SetLabelSize(0.034); eff_trigger_MC->GetYaxis()->SetTitleOffset(0.62);
+    eff_trigger_MC->GetZaxis()->SetTitleSize(0.047); eff_trigger_MC->GetZaxis()->SetLabelSize(0.034); eff_trigger_MC->GetZaxis()->SetTitleOffset(0.87);
     eff_trigger_MC->GetXaxis()->SetTickLength(0.01);
     eff_trigger_MC->GetYaxis()->SetTickLength(0.01);
     eff_trigger_MC->Draw("COLZ");
 
     // print bin values and statistical errors
     TLatex text;
-    text.SetTextFont(42);
-    text.SetTextSize(0.0264);
+    text.SetTextFont(132);
+    text.SetTextSize(0.030);
     text.SetTextAlign(22);
     for (int ix = 1; ix <= eff_trigger_MC->GetNbinsX(); ix++) {
         for (int iy = 1; iy <= eff_trigger_MC->GetNbinsY(); iy++) {
@@ -210,13 +220,14 @@ int main(int argc, char* argv[]) {
             double value = eff_trigger_MC->GetBinContent(bin);
             if (!(std::isfinite(value) && value >= 0.0)) continue;
             char label[100];
-            snprintf(label, sizeof(label), "%.2f #pm %.2f", value, eff_trigger_MC->GetBinError(bin));
+            snprintf(label, sizeof(label), "%.2f#pm%.2f", value, eff_trigger_MC->GetBinError(bin));
             text.SetTextColor(kBlack);
             if (value < 0.4) text.SetTextColor(kWhite);
             text.DrawLatex(eff_trigger_MC->GetXaxis()->GetBinCenter(ix), eff_trigger_MC->GetYaxis()->GetBinCenter(iy), label);
         }
     }
     c_eff_trigger_MC->SaveAs((std::string(argv[4]) + "/" + output_name + "_eff_trigger_MC.png").c_str());
+    c_eff_trigger_MC->Print((std::string(argv[4]) + "/" + output_name + "_eff_trigger_MC.pdf").c_str(), "pdf Portrait");
     delete c_eff_trigger_MC;
 
     printf("Trigger efficiency: absolute = %.8g\n", efficiency_absolute);
