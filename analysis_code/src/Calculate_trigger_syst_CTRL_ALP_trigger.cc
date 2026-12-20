@@ -623,7 +623,7 @@ int main(int argc, char* argv[]) {
         const std::string distance_low = toStringWithPrecision(distance_bins.at(iz - 1), 0);
         const std::string distance_high = toStringWithPrecision(distance_bins.at(iz), 0);
         const std::string distance_name = "_distance_" + distance_low + "_" + distance_high;
-        const std::string slice_title = distance_low + " #leq K_{S}^{0} flight distance < " + distance_high + " cm;" + used_variables.at(0) + ";" + used_variables.at(1);
+        const std::string slice_title = distance_low + " #leq K_{S}^{0} vertex distance < " + distance_high + " cm;" + used_variables.at(0) + ";" + used_variables.at(1);
 
         // get distance slice
         TH2D* eff_CDC_given_ECL_MC_slice = new TH2D(("eff_CDC_given_ECL_MC" + distance_name).c_str(), slice_title.c_str(), nbins1, bins1.data(), nbins2, bins2.data());

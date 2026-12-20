@@ -244,7 +244,7 @@ int main(int argc, char* argv[]) {
         std::string distance_low = std::format("{:g}", distance_bins.at(iz - 1));
         std::string distance_high = std::format("{:g}", distance_bins.at(iz));
         std::string distance_name = "_distance_" + distance_low + "_" + distance_high;
-        std::string distance_title = distance_low + " #leq ALP flight distance < " + distance_high + " cm";
+        std::string distance_title = distance_low + " #leq ALP vertex distance < " + distance_high + " cm";
         std::string slice_title = ";" + used_variables.at(0) + ";" + used_variables.at(1) + ";Trigger efficiency";
         TH2D* eff_trigger_MC_slice = new TH2D(("eff_trigger_MC" + distance_name).c_str(), slice_title.c_str(), nbins1, bins1.data(), nbins2, bins2.data());
         for (int ix = 1; ix <= nbins1; ix++) {
