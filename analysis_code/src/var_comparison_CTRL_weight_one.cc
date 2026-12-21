@@ -106,12 +106,13 @@ int main(int argc, char* argv[]) {
     std::vector<std::string> sample2_list = split(argv[10], ':');
 
     // define TH1D
-    TH1D* sample1_test_th = new TH1D("sample1_test_th", ("sample1 test;" + variable_name + ";arbitrary unit").c_str(), atoi(argv[2]), atof(argv[3]), atof(argv[4]));
-    TH1D* sample2_test_th = new TH1D("sample2_test_th", ("sample2 test;" + variable_name + ";arbitrary unit").c_str(), atoi(argv[2]), atof(argv[3]), atof(argv[4]));
+    std::string axis_title = "#it{O}_{BDT1}";
+    TH1D* sample1_test_th = new TH1D("sample1_test_th", ("sample1 test;" + axis_title + ";Probability density").c_str(), atoi(argv[2]), atof(argv[3]), atof(argv[4]));
+    TH1D* sample2_test_th = new TH1D("sample2_test_th", ("sample2 test;" + axis_title + ";Probability density").c_str(), atoi(argv[2]), atof(argv[3]), atof(argv[4]));
 
-    // define another TH1D, which is used for KS test. In principle, KS test cannot be used for binned data. To be close to the exact result, we use fine bin width here
-    TH1D* sample1_test_th_KS = new TH1D("sample1_test_th_KS", ("sample1 test;" + variable_name + ";arbitrary unit").c_str(), 100 * atoi(argv[2]), atof(argv[3]), atof(argv[4]));
-    TH1D* sample2_test_th_KS = new TH1D("sample2_test_th_KS", ("sample2 test;" + variable_name + ";arbitrary unit").c_str(), 100 * atoi(argv[2]), atof(argv[3]), atof(argv[4]));
+    // define another TH1D for the KS distance
+    TH1D* sample1_test_th_KS = new TH1D("sample1_test_th_KS", ("sample1 test;" + axis_title + ";Probability density").c_str(), 10000, atof(argv[3]), atof(argv[4]));
+    TH1D* sample2_test_th_KS = new TH1D("sample2_test_th_KS", ("sample2 test;" + axis_title + ";Probability density").c_str(), 10000, atof(argv[3]), atof(argv[4]));
 
     // sample1 test
     Loader loader_sample1_test("tau_lfv");
@@ -152,13 +153,13 @@ int main(int argc, char* argv[]) {
     loader_sample2_test.end();
 
 
-    // draw and KS test
+    // draw and calculate the KS distance
     double factor = 1.0;
 
     sample1_test_th->Scale(factor / sample1_test_th->Integral(), "width");
     sample2_test_th->Scale(factor / sample2_test_th->Integral(), "width");
 
-    // set color (sample1: kRed, sample2: kBlue)
+    // set color (sample1: kBlue, sample2: kRed)
     sample1_test_th->SetFillStyle(3004);
     sample1_test_th->SetLineColor(kBlue);
     sample1_test_th->SetFillColor(kBlue);
@@ -167,7 +168,11 @@ int main(int argc, char* argv[]) {
     sample2_test_th->SetLineColor(kRed);
     sample2_test_th->SetFillColor(kRed);
 
-    double p_value = sample1_test_th_KS->KolmogorovTest(sample2_test_th_KS);
+    double KS_distance = sample2_test_th_KS->KolmogorovTest(sample1_test_th_KS, "M");
+
+    std::string plot_name = std::string(argv[8]);
+    const std::size_t extension_pos = plot_name.find_last_of('.');
+    if (extension_pos != std::string::npos) plot_name = plot_name.substr(0, extension_pos);
 
     gStyle->SetOptStat(0);
 
@@ -178,6 +183,9 @@ int main(int argc, char* argv[]) {
         TPad* pad1 = new TPad("pad1", "pad1", 0.0, 0.3, 1.0, 1.0);
         pad1->SetBottomMargin(0.05); pad1->SetLeftMargin(0.15); pad1->SetGridx(); pad1->Draw(); pad1->cd();
 
+        sample2_test_th->GetXaxis()->SetLabelSize(0.0); sample2_test_th->GetXaxis()->SetTitleSize(0.0);
+        sample2_test_th->GetYaxis()->SetTitleSize(0.065); sample2_test_th->GetYaxis()->SetLabelSize(0.06); sample2_test_th->GetYaxis()->SetTitleOffset(0.9);
+
         double sample1_th_max = sample1_test_th->GetMaximum();
         double sample2_th_max = sample2_test_th->GetMaximum();
 
@@ -188,30 +196,41 @@ int main(int argc, char* argv[]) {
 
         sample2_test_th->Draw("Hist"); sample1_test_th->Draw("HistSAME");
 
-        TLegend* legend = new TLegend(0.9, 0.9, 0.6, 0.6);
+        TLegend* legend = new TLegend(0.20, 0.60, 0.58, 0.82);
         legend->AddEntry(sample1_test_th, argv[11], "f");
         legend->AddEntry(sample2_test_th, argv[12], "f");
-        legend->SetFillStyle(0); legend->SetLineWidth(0);
+        legend->SetFillStyle(0); legend->SetLineWidth(0); legend->SetTextSize(0.065);
         legend->Draw();
 
-        TLatex latex_pvalue;
-        latex_pvalue.SetNDC();
-        latex_pvalue.SetTextSize(0.04);
-        latex_pvalue.DrawLatex(0.15, 0.85, ("p-value = " + toStringWithPrecision(p_value, 3)).c_str());
+        TLatex latex_distance;
+        latex_distance.SetNDC();
+        latex_distance.SetTextFont(42);
+        latex_distance.SetTextSize(0.06);
+        latex_distance.DrawLatex(0.20, 0.83, ("KS distance = " + toStringWithPrecision(KS_distance, 6)).c_str());
 
         c_temp->cd();
         TPad* pad2 = new TPad("pad2", "pad2", 0.0, 0.0, 1, 0.3);
         pad2->SetTopMargin(0.05); pad2->SetBottomMargin(0.3); pad2->SetLeftMargin(0.15); pad2->SetGridx(); pad2->Draw(); pad2->cd();
 
-        TH1D* ratio_th = new TH1D("ratio", (";" + variable_name + ";ratio").c_str(), atoi(argv[2]), atof(argv[3]), atof(argv[4]));
+        TH1D* ratio_th = new TH1D("ratio", (";" + axis_title + ";ratio").c_str(), atoi(argv[2]), atof(argv[3]), atof(argv[4]));
         ratio_th->Divide(sample1_test_th, sample2_test_th);
+        ratio_th->GetXaxis()->SetTitleSize(0.16); ratio_th->GetXaxis()->SetLabelSize(0.12); ratio_th->GetXaxis()->SetTitleOffset(0.8);
+        ratio_th->GetYaxis()->SetTitleSize(0.14); ratio_th->GetYaxis()->SetLabelSize(0.12); ratio_th->GetYaxis()->SetTitleOffset(0.4);
+        ratio_th->GetYaxis()->SetNdivisions(505);
         ratio_th->Draw();
 
         c_temp->SetBottomMargin(0.0);
         c_temp->SaveAs((std::string(argv[7]) + "/" + std::string(argv[8])).c_str());
+        c_temp->Print((std::string(argv[7]) + "/" + plot_name + ".pdf").c_str(), "pdf Portrait");
     }
     else{
         TCanvas* c_temp = new TCanvas("c", "", 800, 800); c_temp->cd();
+        c_temp->SetLeftMargin(0.15); c_temp->SetRightMargin(0.05);
+        c_temp->SetBottomMargin(0.15); c_temp->SetTopMargin(0.05);
+
+        sample2_test_th->GetXaxis()->SetTitleSize(0.065); sample2_test_th->GetXaxis()->SetLabelSize(0.045); sample2_test_th->GetXaxis()->SetTitleOffset(1.0);
+        sample2_test_th->GetYaxis()->SetTitleSize(0.05); sample2_test_th->GetYaxis()->SetLabelSize(0.045); sample2_test_th->GetYaxis()->SetTitleOffset(1.2);
+        sample2_test_th->GetXaxis()->SetNdivisions(505); sample2_test_th->GetXaxis()->SetLabelOffset(0.012);
 
         double sample1_th_max = sample1_test_th->GetMaximum();
         double sample2_th_max = sample2_test_th->GetMaximum();
@@ -223,18 +242,20 @@ int main(int argc, char* argv[]) {
 
         sample2_test_th->Draw("Hist"); sample1_test_th->Draw("HistSAME");
 
-        TLegend* legend = new TLegend(0.9, 0.9, 0.6, 0.6);
+        TLegend* legend = new TLegend(0.20, 0.60, 0.58, 0.82);
         legend->AddEntry(sample1_test_th, argv[11], "f");
         legend->AddEntry(sample2_test_th, argv[12], "f");
-        legend->SetFillStyle(0); legend->SetLineWidth(0);
+        legend->SetFillStyle(0); legend->SetLineWidth(0); legend->SetTextSize(0.065);
         legend->Draw();
 
-        TLatex latex_pvalue;
-        latex_pvalue.SetNDC();
-        latex_pvalue.SetTextSize(0.04);
-        latex_pvalue.DrawLatex(0.15, 0.85, ("p-value = " + toStringWithPrecision(p_value, 3)).c_str());
+        TLatex latex_distance;
+        latex_distance.SetNDC();
+        latex_distance.SetTextFont(42);
+        latex_distance.SetTextSize(0.045);
+        latex_distance.DrawLatex(0.20, 0.86, ("KS distance = " + toStringWithPrecision(KS_distance, 6)).c_str());
 
         c_temp->SaveAs((std::string(argv[7]) + "/" + std::string(argv[8])).c_str());
+        c_temp->Print((std::string(argv[7]) + "/" + plot_name + ".pdf").c_str(), "pdf Portrait");
     }
 
     return 0;
