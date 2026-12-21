@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string>
 #include <vector>
+#include <map>
 
 #include "TFile.h"
 
@@ -45,6 +46,17 @@ int main(int argc, char* argv[]) {
     }
 
     std::string variable_name(argv[1]);
+
+    const std::map<std::string, std::string> axis_titles = {
+        {"missingMomentumOfEventCMS_Px", "p_{x}^{miss} [GeV/c]"},
+        {"cosTBTO__bocleanMask__bc", "cosTBTO"}
+    };
+
+    std::string axis_title = variable_name;
+
+    auto it = axis_titles.find(variable_name);
+
+    if (it != axis_titles.end()) axis_title = it->second;
 
     std::vector<std::string> signal_list = split(argv[6], ':');
     std::vector<std::string> background_list = split(argv[7], ':');
@@ -123,8 +135,14 @@ int main(int argc, char* argv[]) {
     loader.SetSignal(signal_legend_list);
     loader.SetBackground(background_legend_list);
 
-    if(argc == 12 || argc == 15) loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), true, false, "579 fb^{-1}");
-    else if (argc == 14 || argc == 17) loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), 50, std::stod(argv[12]), std::stod(argv[13]), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), true, false, "579 fb^{-1}");
+    if (argc == 12 || argc == 15) {
+        loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), true, false, "579 fb^{-1}");
+        loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".pdf").c_str(), true, false, "579 fb^{-1}");
+    }
+    else if (argc == 14 || argc == 17) {
+        loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), 50, std::stod(argv[12]), std::stod(argv[13]), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), true, false, "579 fb^{-1}");
+        loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), 50, std::stod(argv[12]), std::stod(argv[13]), (argv[4] + std::string("/") + argv[5] + ".pdf").c_str(), true, false, "579 fb^{-1}");
+    }
 
     loader.end();
 
