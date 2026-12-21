@@ -1,7 +1,9 @@
 #include <stdio.h>
 #include <string>
 #include <vector>
+#include <map>
 #include <format>
+#include <algorithm>
 #include <stdlib.h>
 #include <sstream>
 #include <iomanip>
@@ -118,15 +120,30 @@ int main(int argc, char* argv[]) {
 
     std::string variable_name(argv[1]);
 
+    std::string BDT_suffix = std::string("_") + argv[17] + "_" + argv[18] + "_" + argv[19] + "_" + argv[20];
+    std::replace(BDT_suffix.begin(), BDT_suffix.end(), '-', 'm');
+
+    const std::map<std::string, std::string> axis_titles = {
+        {"BDT_output_1", "#it{O}_{BDT1}"},
+        {"BDT_output_2", "#it{O}_{BDT2}"},
+        {"BDT_output_1" + BDT_suffix, "#it{O}_{BDT1}"},
+        {"BDT_output_2" + BDT_suffix, "#it{O}_{BDT2}"}
+    };
+
+    std::string axis_title = variable_name;
+
+    auto it = axis_titles.find(variable_name);
+
+    if (it != axis_titles.end()) axis_title = it->second;
+
     std::vector<std::string> sample1_list = split(argv[9], ':');
     std::vector<std::string> sample2_list = split(argv[10], ':');
 
     // define TH1D
-    std::string axis_title = "#it{O}_{BDT1}";
     TH1D* sample1_test_th = new TH1D("sample1_test_th", ("sample1 test;" + axis_title + ";Probability density").c_str(), atoi(argv[2]), atof(argv[3]), atof(argv[4]));
     TH1D* sample2_test_th = new TH1D("sample2_test_th", ("sample2 test;" + axis_title + ";Probability density").c_str(), atoi(argv[2]), atof(argv[3]), atof(argv[4]));
 
-    // define another TH1D for the KS distance
+    // define another TH1D for the KS distance. We use a fine bin width here to approximate the KS distance for unbinned data
     TH1D* sample1_test_th_KS = new TH1D("sample1_test_th_KS", ("sample1 test;" + axis_title + ";Probability density").c_str(), 10000, atof(argv[3]), atof(argv[4]));
     TH1D* sample2_test_th_KS = new TH1D("sample2_test_th_KS", ("sample2 test;" + axis_title + ";Probability density").c_str(), 10000, atof(argv[3]), atof(argv[4]));
 
@@ -185,7 +202,7 @@ int main(int argc, char* argv[]) {
     sample2_test_th->SetLineColor(kRed);
     sample2_test_th->SetFillColor(kRed);
 
-    double KS_distance = sample2_test_th_KS->KolmogorovTest(sample1_test_th_KS, "M");
+    double distance = sample2_test_th_KS->KolmogorovTest(sample1_test_th_KS, "M");
 
     std::string plot_name = std::string(argv[8]);
     const std::size_t extension_pos = plot_name.find_last_of('.');
@@ -223,7 +240,7 @@ int main(int argc, char* argv[]) {
         latex_distance.SetNDC();
         latex_distance.SetTextFont(42);
         latex_distance.SetTextSize(0.06);
-        latex_distance.DrawLatex(0.20, 0.83, ("KS distance = " + toStringWithPrecision(KS_distance, 6)).c_str());
+        latex_distance.DrawLatex(0.20, 0.83, ("KS distance = " + toStringWithPrecision(distance, 6)).c_str());
 
         c_temp->cd();
         TPad* pad2 = new TPad("pad2", "pad2", 0.0, 0.0, 1, 0.3);
@@ -269,7 +286,7 @@ int main(int argc, char* argv[]) {
         latex_distance.SetNDC();
         latex_distance.SetTextFont(42);
         latex_distance.SetTextSize(0.045);
-        latex_distance.DrawLatex(0.20, 0.86, ("KS distance = " + toStringWithPrecision(KS_distance, 6)).c_str());
+        latex_distance.DrawLatex(0.20, 0.86, ("KS distance = " + toStringWithPrecision(distance, 6)).c_str());
 
         c_temp->SaveAs((std::string(argv[7]) + "/" + std::string(argv[8])).c_str());
         c_temp->Print((std::string(argv[7]) + "/" + plot_name + ".pdf").c_str(), "pdf Portrait");
