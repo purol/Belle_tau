@@ -233,10 +233,4 @@ wait_job "ABCDBND"
 
 bash ${shell_DIR}/submitter_Plotter_ABCD_ALP.sh
 
-bash ${shell_DIR}/submitter_Calculator_ALP.sh
-wait_job "SYSTCAL"
-
-bash ${shell_DIR}/submitter_PCA_ALP.sh
-wait_job "PCA"
-
 bash ${shell_DIR}/submitter_GetCorrelation_ALP.sh

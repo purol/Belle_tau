@@ -195,6 +195,12 @@ wait_job() {
   done
 }
 
+bash ${shell_DIR}/submitter_Calculator.sh
+wait_job "SYSTCAL"
+
+bash ${shell_DIR}/submitter_PCA.sh
+wait_job "PCA"
+
 bash ${shell_DIR}/submitter_Create_workspace.sh
 wait_job "CRTWS"
 
