@@ -274,6 +274,12 @@ void ABCD_method(const char* input_path_1_, const char* input_path_2_, const cha
     loader_data.FillCustomizedTH1D(validation_th1d_, { "M", "deltaE", "BDT_output_1", "BDT_output_2" }, { mapping_function_validation });
     loader_data.end();
 
+    // print information
+    printf("bkg in the lower BDT output region with weighted MC statistical errors:\n");
+    for (int i = 1; i <= 8; i++) printf("bin %d: %lf+-%lf\n", i, validation_th1d_->GetBinContent(i), validation_th1d_->GetBinError(i));
+
+    printf("\n");
+
     // The two observed histograms are filled directly in A1, B1, C1, D1, A2, B2, C2, D2 order.
     std::vector<TH1D*> histograms = { data_th1d_, validation_th1d_ };
     for (int j = 0; j < (int)histograms.size(); j++) {
