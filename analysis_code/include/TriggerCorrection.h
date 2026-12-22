@@ -88,11 +88,11 @@ inline EventWeight GetTriggerWeight(const std::string& filename_, std::vector<st
     names.insert(names.end(), variables_.begin(), variables_.end());
     std::vector<std::string> columns = { "weight", "valid_weight", "r_CDC", "r_ECL", "variance_CDC", "variance_ECL", "covariance_CDC_ECL" };
     int first_range = columns.size();
-    for (const auto& name : names) {
+    for (const std::string& name : names) {
         columns.push_back(name + "_min");
         columns.push_back(name + "_max");
     }
-    auto values = ReadCSVDoubleColumns(filename_, columns);
+    std::vector<std::vector<double>> values = ReadCSVDoubleColumns(filename_, columns);
     std::vector<WeightBin> bins;
     std::map<std::vector<double>, std::pair<double, double>> ratios;
     std::normal_distribution<double> gaussian(0.0, 1.0);
@@ -133,14 +133,6 @@ inline EventWeight GetTriggerWeight(const std::string& filename_, std::vector<st
         bins.push_back(bin);
     }
     return EventWeight(names, bins, true);
-}
-
-inline void AddTriggerWeight(Loader& loader_, const std::string& weight_name_ = "trigger_weight") {
-    DefineTriggerCategory(loader_);
-    const auto& names = EventWeights::GetWeight(weight_name_)->GetVarNames();
-    std::vector<std::pair<std::string, std::string>> variables = { {"sample", "MySampleType"}, {"trigger_category", "trigger_category"} };
-    for (int i = 2; i < names.size(); i++) variables.push_back({ names.at(i), names.at(i) });
-    loader_.AddWeight(weight_name_.c_str(), variables);
 }
 
 #endif

@@ -399,8 +399,8 @@ void ReadPCA_remain(const char* filename, TH1D* signal_MC_th1d_nominal, TH1D* si
 
 }
 
-inline void ReadFBDTSyst(const std::string& filename_, TH1D* nominal_, std::vector<TH1D*>* signal_FBDT_) {
-    auto columns = ReadCSVColumns(filename_, { "region", "bdt_range", "abs_syst" });
+inline void ReadFBDTSyst(const std::string& filename_, TH1D* signal_MC_th1d_nominal, std::vector<TH1D*>* signal_MC_th1d_syst) {
+    std::vector<std::vector<std::string>> columns = ReadCSVColumns(filename_, { "region", "bdt_range", "abs_syst" });
     std::vector<double> syst(4);
 
     for (int i = 0; i < 4; i++) {
@@ -413,15 +413,29 @@ inline void ReadFBDTSyst(const std::string& filename_, TH1D* nominal_, std::vect
     // A and B use the high BDT uncertainty, C and D use the low BDT uncertainty.
     // Vary only one of the eight bins at a time.
     for (int i = 0; i < 8; i++) {
-        for (int sign : { 1, -1 }) {
-            std::string name = std::string("signal_hist_FBDT_") + (sign == 1 ? "p_" : "n_") + std::to_string(i);
-            TH1D* hist = static_cast<TH1D*>(nominal_->Clone(name.c_str()));
-            double scale = 1.0 + sign * syst.at(i / 2);
-            hist->SetBinContent(i + 1, scale * nominal_->GetBinContent(i + 1));
-            hist->SetBinError(i + 1, scale * nominal_->GetBinError(i + 1));
-            signal_FBDT_->push_back(hist);
+
+        std::string hist_name_signal = "signal_hist_FBDT";
+
+        TH1D* temp_signal_p = new TH1D((hist_name_signal + "_p_" + std::to_string(i)).c_str(), ";bin index;", signal_MC_th1d_nominal->GetNbinsX(), signal_MC_th1d_nominal->GetXaxis()->GetXmin(), signal_MC_th1d_nominal->GetXaxis()->GetXmax());
+        for (int j = 0; j < signal_MC_th1d_nominal->GetNbinsX(); j++) {
+            double relative_syst = 0.0;
+            if (j == i) relative_syst = syst.at(i / 2);
+            temp_signal_p->SetBinContent(j + 1, (1.0 + relative_syst) * signal_MC_th1d_nominal->GetBinContent(j + 1));
+            temp_signal_p->SetBinError(j + 1, (1.0 + relative_syst) * signal_MC_th1d_nominal->GetBinError(j + 1));
         }
+        signal_MC_th1d_syst->push_back(temp_signal_p);
+
+        TH1D* temp_signal_n = new TH1D((hist_name_signal + "_n_" + std::to_string(i)).c_str(), ";bin index;", signal_MC_th1d_nominal->GetNbinsX(), signal_MC_th1d_nominal->GetXaxis()->GetXmin(), signal_MC_th1d_nominal->GetXaxis()->GetXmax());
+        for (int j = 0; j < signal_MC_th1d_nominal->GetNbinsX(); j++) {
+            double relative_syst = 0.0;
+            if (j == i) relative_syst = syst.at(i / 2);
+            temp_signal_n->SetBinContent(j + 1, (1.0 - relative_syst) * signal_MC_th1d_nominal->GetBinContent(j + 1));
+            temp_signal_n->SetBinError(j + 1, (1.0 - relative_syst) * signal_MC_th1d_nominal->GetBinError(j + 1));
+        }
+        signal_MC_th1d_syst->push_back(temp_signal_n);
+
     }
+
 }
 
 inline void Validate_ABCD(TH1* validation_, const char* filename_, const std::vector<double>& sideband_BDT_cuts_, const std::vector<double>& validation_BDT_cuts_, std::vector<double>* validation_kappa_, std::vector<double>* validation_discrepancy_) {
