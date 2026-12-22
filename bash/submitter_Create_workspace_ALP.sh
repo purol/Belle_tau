@@ -12,10 +12,29 @@ submit_workspace() {
   local Code=$1 # ex. ./bin/Analysis_main
   local VerName=$2 # ex. Alice
 
-  get_params "./${VerName}/${Analysis_VerName}/ALP/final_output" | while read mass life A B; do
+  local Params
+  Params=$(get_params "./${VerName}/${Analysis_VerName}/ALP/final_output")
+  if [[ -z "$Params" ]]; then
+    echo "No ALP samples found."
+    exit 1
+  fi
+
+  while read mass life A B; do
+    if [[ ! -s "${CTRL_analysis_DIR}/FBDTSyst/FBDTSyst_${mass}_${life}_${A}_${B}.csv" ]]; then
+      echo "Missing FBDT systematic: ${CTRL_analysis_DIR}/FBDTSyst/FBDTSyst_${mass}_${life}_${A}_${B}.csv"
+      exit 1
+    fi
+
+    local LogFile="./${VerName}/${Analysis_VerName}/CreateWorkSpace_${mass}_${life}_${A}_${B}.log"
+    : > "$LogFile"
+    if [[ $? -ne 0 ]]; then
+      echo "Cannot initialize log file: $LogFile"
+      exit 1
+    fi
+
     bsub -q s \
     -J CRTWS \
-    -o "./${VerName}/${Analysis_VerName}/CreateWorkSpace_${mass}_${life}_${A}_${B}.log" \
+    -o "$LogFile" \
     ${Code} \
     "./${VerName}/${Analysis_VerName}" \
     "final_output_after_application" \
@@ -29,8 +48,15 @@ submit_workspace() {
     "${mass}" \
     "${life}" \
     "${A}" \
-    "${B}"
-  done
+    "${B}" \
+    "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
+    "${Trigger_syst_vars_STR}" \
+    "${CTRL_analysis_DIR}/FBDTSyst/FBDTSyst_${mass}_${life}_${A}_${B}.csv"
+    if [[ $? -ne 0 ]]; then
+      echo "Failed to submit workspace job."
+      exit 1
+    fi
+  done <<< "$Params"
 }
 
 

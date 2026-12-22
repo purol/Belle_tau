@@ -21,6 +21,7 @@
 #include "constants.h"
 #include "MyObtainWeight.h"
 #include "functions.h"
+#include "TriggerCorrection.h"
 #include "MyModule.h"
 #include "data.h"
 
@@ -70,6 +71,7 @@ void FillHistogram(const char* input_path_1_, const char* input_path_2_, TH1D* d
     Loader loader_data("tau_lfv");
     for (int i = 0; i < data_list_.size(); i++) loader_data.Load((input_path_1_ + std::string("/") + data_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), "root", data_list_.at(i).c_str());
     loader_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} }); /* After box open, it should be removed! */
+    AddTriggerWeight(loader_data); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} }); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_prompt_fromPion", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} }); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} }); /* After box open, it should be removed! */
@@ -86,6 +88,7 @@ void FillHistogram(const char* input_path_1_, const char* input_path_2_, TH1D* d
     Loader loader_signal("tau_lfv");
     for (int i = 0; i < signal_list_.size(); i++) loader_signal.Load((input_path_1_ + std::string("/") + signal_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), "root", signal_list_.at(i).c_str());
     loader_signal.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    AddTriggerWeight(loader_signal);
     loader_signal.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_signal.AddWeight("muonID_05_prompt_fromPion", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_signal.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
@@ -102,6 +105,7 @@ void FillHistogram(const char* input_path_1_, const char* input_path_2_, TH1D* d
     Loader loader_bkg("tau_lfv");
     for (int i = 0; i < background_list_.size(); i++) loader_bkg.Load((input_path_1_ + std::string("/") + background_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), "root", background_list_.at(i).c_str());
     loader_bkg.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    AddTriggerWeight(loader_bkg);
     loader_bkg.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_bkg.AddWeight("muonID_05_prompt_fromPion", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_bkg.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
@@ -148,6 +152,7 @@ void FillHistogram_fluc_SR(const char* input_path_1_, const char* input_path_2_,
     Loader loader_data("tau_lfv");
     for (int i = 0; i < data_list_.size(); i++) loader_data.Load((input_path_1_ + std::string("/") + data_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), "root", data_list_.at(i).c_str());
     loader_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} }); /* After box open, it should be removed! */
+    AddTriggerWeight(loader_data); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} }); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_prompt_fromPion", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} }); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} }); /* After box open, it should be removed! */
@@ -171,6 +176,7 @@ void FillHistogram_fluc_SR(const char* input_path_1_, const char* input_path_2_,
     Loader loader_signal("tau_lfv");
     for (int i = 0; i < signal_list_.size(); i++) loader_signal.Load((input_path_1_ + std::string("/") + signal_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), "root", signal_list_.at(i).c_str());
     loader_signal.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    AddTriggerWeight(loader_signal);
     loader_signal.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_signal.AddWeight("muonID_05_prompt_fromPion", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_signal.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
@@ -194,6 +200,7 @@ void FillHistogram_fluc_SR(const char* input_path_1_, const char* input_path_2_,
     Loader loader_bkg("tau_lfv");
     for (int i = 0; i < background_list_.size(); i++) loader_bkg.Load((input_path_1_ + std::string("/") + background_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), "root", background_list_.at(i).c_str());
     loader_bkg.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    AddTriggerWeight(loader_bkg);
     loader_bkg.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_bkg.AddWeight("muonID_05_prompt_fromPion", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_bkg.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
@@ -228,6 +235,7 @@ void FillOneHistogram(const char* input_path_1_, const char* input_path_2_, TH1D
     Loader loader_MC("tau_lfv");
     for (int i = 0; i < sample_list_.size(); i++) loader_MC.Load((input_path_1_ + std::string("/") + sample_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), "root", sample_list_.at(i).c_str());
     loader_MC.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    AddTriggerWeight(loader_MC);
     loader_MC.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_MC.AddWeight("muonID_05_prompt_fromPion", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_MC.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
@@ -252,6 +260,7 @@ void ABCD_method(const char* input_path_1_, const char* input_path_2_, const cha
     Loader loader_data("tau_lfv");
     for (int i = 0; i < data_list_.size(); i++) loader_data.Load((input_path_1_ + std::string("/") + data_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), "root", data_list_.at(i).c_str());
     loader_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} }); /* After box open, it should be removed! */
+    AddTriggerWeight(loader_data); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} }); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_prompt_fromPion", { {"sample", "MySampleType"}, {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} }); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_prompt", { {"sample", "MySampleType"}, {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} }); /* After box open, it should be removed! */
@@ -392,7 +401,15 @@ int main(int argc, char* argv[]) {
     * argv[7]: signal list (separated by colon)
     * argv[8]: background list (separated by colon)
     * argv[9]: signal syst list (separated by colon, pos:neg)
+    * argv[10]: trigger weight path (CSV)
+    * argv[11]: trigger variables (separated by colon)
+    * argv[12]: FBDT systematic path (CSV)
     */
+
+    if (argc != 13) {
+        printf("Unexpected number of arguments.\n");
+        return 1;
+    }
 
     bool use_ABCD_nonclosure = false;
     /* ABCD_nonclosure is commented out for now. Uncomment the next line to include the independent validation systematic. */
@@ -439,6 +456,9 @@ int main(int argc, char* argv[]) {
     ReadFOM(argv[4], &BDT_cut_1);
     ReadFOM(argv[5], &BDT_cut_2);
 
+    std::vector<TH1D*> signal_MC_th1d_trigger;
+    std::vector<TH1D*> signal_MC_th1d_FBDT;
+
     std::vector<TH1D*> signal_MC_th1d_muonID;
     std::vector<TH1D*> bkg_MC_th1d_muonID;
 
@@ -472,6 +492,7 @@ int main(int argc, char* argv[]) {
     theta_g = theta;
 
     EventWeights::Register("MC_weight", MC_weight);
+    EventWeights::Register("trigger_weight", GetTriggerWeight(argv[10], split(argv[11], ':'), false));
     EventWeights::Register("muonID_01_prompt", muonID_01_prompt);
     EventWeights::Register("muonID_01_prompt_fromPion", muonID_01_prompt_fromPion);
     EventWeights::Register("muonID_05_prompt", muonID_05_prompt);
@@ -488,6 +509,13 @@ int main(int argc, char* argv[]) {
     // momentum scale histogram
     FillOneHistogram(argv[1], argv[2], signal_pos_p_MC_th1d, { signal_posneg_p_list.at(0) });
     FillOneHistogram(argv[1], argv[2], signal_neg_p_MC_th1d, { signal_posneg_p_list.at(1) });
+
+    // trigger histogram
+    ReadPCA((std::string(argv[1]) + "/trigger_PCA").c_str(), signal_MC_th1d, "trigger", &signal_MC_th1d_trigger);
+    ReadPCA_remain((std::string(argv[1]) + "/trigger_PCA_remain").c_str(), signal_MC_th1d, signal_MC_th1d_uncorr);
+
+    // FBDT efficiency
+    ReadFBDTSyst(argv[12], sideband_BDT_cuts, { BDT_cut_1, BDT_cut_2 }, signal_MC_th1d, &signal_MC_th1d_FBDT);
 
     // muonID histogram
     ReadPCA((std::string(argv[1]) + "/muonID_PCA").c_str(), signal_MC_th1d, "muonID", &signal_MC_th1d_muonID);
@@ -567,6 +595,9 @@ int main(int argc, char* argv[]) {
     signal_neg_DeltaE_MC_th1d->Write();
     bkg_neg_DeltaE_MC_th1d->Write();
 
+    for (int i = 0; i < signal_MC_th1d_trigger.size(); i++) signal_MC_th1d_trigger.at(i)->Write();
+    for (int i = 0; i < signal_MC_th1d_FBDT.size(); i++) signal_MC_th1d_FBDT.at(i)->Write();
+
     for (int i = 0; i < signal_MC_th1d_muonID.size(); i++) signal_MC_th1d_muonID.at(i)->Write();
     for (int i = 0; i < bkg_MC_th1d_muonID.size(); i++) bkg_MC_th1d_muonID.at(i)->Write();
 
@@ -602,6 +633,9 @@ int main(int argc, char* argv[]) {
     signal_Belle_II.AddHistoSys("M_resolution", "signal_neg_M_MC_th1d", (std::string(argv[6]) + "/histogram_output.root").c_str(), "", "signal_pos_M_MC_th1d", (std::string(argv[6]) + "/histogram_output.root").c_str(), "");
     signal_Belle_II.AddHistoSys("DeltaE_resolution", "signal_neg_DeltaE_MC_th1d", (std::string(argv[6]) + "/histogram_output.root").c_str(), "", "signal_pos_DeltaE_MC_th1d", (std::string(argv[6]) + "/histogram_output.root").c_str(), "");
     signal_Belle_II.AddOverallSys("cross_section", 1.0 - tau_crosssection_4S_reluncertainty, 1.0 + tau_crosssection_4S_reluncertainty);
+    for (int i = 0; i < signal_MC_th1d_trigger.size() / 2; i++) signal_Belle_II.AddHistoSys(("trigger_" + std::to_string(i)).c_str(), ("signal_hist_trigger_n_" + std::to_string(i)).c_str(), (std::string(argv[6]) + "/histogram_output.root").c_str(), "", ("signal_hist_trigger_p_" + std::to_string(i)).c_str(), (std::string(argv[6]) + "/histogram_output.root").c_str(), "");
+    std::vector<std::string> FBDT_names = { "FBDT_A1", "FBDT_B1", "FBDT_C1", "FBDT_D1", "FBDT_A2", "FBDT_B2", "FBDT_C2", "FBDT_D2" };
+    for (int i = 0; i < signal_MC_th1d_FBDT.size() / 2; i++) signal_Belle_II.AddHistoSys(FBDT_names.at(i).c_str(), ("signal_hist_FBDT_n_" + std::to_string(i)).c_str(), (std::string(argv[6]) + "/histogram_output.root").c_str(), "", ("signal_hist_FBDT_p_" + std::to_string(i)).c_str(), (std::string(argv[6]) + "/histogram_output.root").c_str(), "");
     for (int i = 0; i < signal_MC_th1d_muonID.size() / 2; i++) signal_Belle_II.AddHistoSys(("muonID_" + std::to_string(i)).c_str(), ("signal_hist_muonID_n_" + std::to_string(i)).c_str(), (std::string(argv[6]) + "/histogram_output.root").c_str(), "", ("signal_hist_muonID_p_" + std::to_string(i)).c_str(), (std::string(argv[6]) + "/histogram_output.root").c_str(), "");
     for (int i = 0; i < signal_MC_th1d_luminosity.size() / 2; i++) signal_Belle_II.AddHistoSys(("luminosity_" + std::to_string(i)).c_str(), ("signal_hist_luminosity_n_" + std::to_string(i)).c_str(), (std::string(argv[6]) + "/histogram_output.root").c_str(), "", ("signal_hist_luminosity_p_" + std::to_string(i)).c_str(), (std::string(argv[6]) + "/histogram_output.root").c_str(), "");
     signal_Belle_II.AddHistoSys("Momentum_scale", "signal_neg_p_MC_th1d", (std::string(argv[6]) + "/histogram_output.root").c_str(), "", "signal_pos_p_MC_th1d", (std::string(argv[6]) + "/histogram_output.root").c_str(), "");

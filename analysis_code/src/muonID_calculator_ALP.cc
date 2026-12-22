@@ -13,6 +13,7 @@
 #include "constants.h"
 #include "MyObtainWeight.h"
 #include "functions.h"
+#include "TriggerCorrection.h"
 #include "MyModule.h"
 #include "data.h"
 
@@ -53,6 +54,7 @@ void FillHistogram(const char* input_path_1_, const char* input_path_2_, TH1D* d
     Loader loader_data("tau_lfv");
     for (int i = 0; i < data_list_.size(); i++) loader_data.Load((input_path_1_ + std::string("/") + data_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), "root", data_list_.at(i).c_str());
     loader_data.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} }); /* After box open, it should be removed! */
+    AddTriggerWeight(loader_data); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_ALP", { {"sample", "MySampleType"}, {"index", "first_muon_index"},  {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} }); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_ALP_fromPion", { {"sample", "MySampleType"}, {"index", "first_muon_index"},  {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} }); /* After box open, it should be removed! */
     loader_data.AddWeight("muonID_05_ALP", { {"sample", "MySampleType"}, {"index", "second_muon_index"},  {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} }); /* After box open, it should be removed! */
@@ -72,6 +74,7 @@ void FillHistogram(const char* input_path_1_, const char* input_path_2_, TH1D* d
     Loader loader_signal("tau_lfv");
     for (int i = 0; i < signal_list_.size(); i++) loader_signal.Load((input_path_1_ + std::string("/") + signal_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), ("alpha_mass" + std::format("{:g}", mass) + "_life" + std::format("{:g}", life) + "_A" + std::to_string(A) + "_B" + std::to_string(B) + "_").c_str(), signal_list_.at(i).c_str());
     loader_signal.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    AddTriggerWeight(loader_signal);
     loader_signal.AddWeight("muonID_05_ALP", { {"sample", "MySampleType"}, {"index", "first_muon_index"},  {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_signal.AddWeight("muonID_05_ALP_fromPion", { {"sample", "MySampleType"}, {"index", "first_muon_index"},  {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_signal.AddWeight("muonID_05_ALP", { {"sample", "MySampleType"}, {"index", "second_muon_index"},  {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
@@ -91,6 +94,7 @@ void FillHistogram(const char* input_path_1_, const char* input_path_2_, TH1D* d
     Loader loader_bkg("tau_lfv");
     for (int i = 0; i < background_list_.size(); i++) loader_bkg.Load((input_path_1_ + std::string("/") + background_list_.at(i) + std::string("/") + std::string(input_path_2_)).c_str(), "root", background_list_.at(i).c_str());
     loader_bkg.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    AddTriggerWeight(loader_bkg);
     loader_bkg.AddWeight("muonID_05_ALP", { {"sample", "MySampleType"}, {"index", "first_muon_index"},  {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_bkg.AddWeight("muonID_05_ALP_fromPion", { {"sample", "MySampleType"}, {"index", "first_muon_index"},  {"PID", "first_muon_mcPDG"}, {"momentum", "first_muon_p"}, {"Theta", "first_muon_theta"} });
     loader_bkg.AddWeight("muonID_05_ALP", { {"sample", "MySampleType"}, {"index", "second_muon_index"},  {"PID", "second_muon_mcPDG"}, {"momentum", "second_muon_p"}, {"Theta", "second_muon_theta"} });
@@ -131,7 +135,14 @@ int main(int argc, char* argv[]) {
     * argv[9]: lifetime
     * argv[10]: A constant
     * argv[11]: B constant
+    * argv[12]: trigger weight path (CSV)
+    * argv[13]: trigger variables (separated by colon)
     */
+
+    if (argc != 14) {
+        printf("Unexpected number of arguments.\n");
+        return 1;
+    }
 
     int NBin = 8;
     // A1, B1, C1, D1, A2, B2, C2, D2. Validation is assumed to contain no signal.
@@ -196,6 +207,7 @@ int main(int argc, char* argv[]) {
     double theta;
 
     EventWeights::Register("MC_weight", MC_weight);
+    EventWeights::Register("trigger_weight", GetTriggerWeight(argv[12], split(argv[13], ':'), true));
     EventWeights::Register("muonID_01_ALP", muonID_01_ALP);
     EventWeights::Register("muonID_01_ALP_fromPion", muonID_01_ALP_fromPion);
     EventWeights::Register("muonID_05_ALP", muonID_05_ALP);
@@ -233,6 +245,10 @@ int main(int argc, char* argv[]) {
     // print output
     FILE* fp;
     fp = fopen((std::string(argv[3]) + "/muonID_toys_" + std::string(argv[5]) + ".csv").c_str(), "w");
+    if (fp == nullptr) {
+        printf("Cannot open toy output.\n");
+        return 1;
+    }
 
     int NToys = atoi(argv[4]);
     for (int i = 0; i < NToys; i++) {

@@ -22,6 +22,7 @@
 #include "RooDataSet.h"
 #include "RooArgSet.h"
 
+#include "base.h"
 #include "constants.h"
 
 inline std::string GetBCSCut(double deltaE_peak_, double deltaE_left_sigma_, double deltaE_right_sigma_, double M_peak_, double M_left_sigma_, double M_right_sigma_) {
@@ -324,6 +325,7 @@ void ReadPCA(const char* filename, TH1D* signal_MC_th1d_nominal, TH1D* bkg_MC_th
 
 void ReadPCA(const char* filename, TH1D* signal_MC_th1d_nominal, const char* syst_name, std::vector<TH1D*>* signal_MC_th1d_syst) {
     FILE* fp = fopen(filename, "r");
+    if (fp == nullptr) throw std::runtime_error(std::string("Cannot read ") + filename);
 
     int Nbin = -1;
     int NComponent = -1;
@@ -374,6 +376,7 @@ void ReadPCA(const char* filename, TH1D* signal_MC_th1d_nominal, const char* sys
 
 void ReadPCA_remain(const char* filename, TH1D* signal_MC_th1d_nominal, TH1D* signal_MC_th1d_relative_syst) {
     FILE* fp = fopen(filename, "r");
+    if (fp == nullptr) throw std::runtime_error(std::string("Cannot read ") + filename);
 
     int Nbin = -1;
 
@@ -396,6 +399,40 @@ void ReadPCA_remain(const char* filename, TH1D* signal_MC_th1d_nominal, TH1D* si
         signal_MC_th1d_relative_syst->SetBinContent(i + 1, std::sqrt(previous_relative_error * previous_relative_error + relative_uncertainties.at(i) * relative_uncertainties.at(i)));
     }
 
+}
+
+inline void ReadFBDTSyst(const std::string& filename_, const std::vector<double>& low_cut_, const std::vector<double>& high_cut_, TH1D* nominal_, std::vector<TH1D*>* signal_FBDT_) {
+    auto columns = ReadCSVColumns(filename_, { "region", "bdt_range", "nominal_low_cut", "nominal_high_cut", "abs_syst", "valid" });
+    std::vector<double> syst(4, -1.0);
+    if (columns.at(0).size() != 4 || nominal_->GetNbinsX() != 8) throw std::runtime_error("[ReadFBDTSyst] Unexpected bin count in " + filename_);
+
+    for (int i = 0; i < 4; i++) {
+        int region = std::stoi(columns.at(0).at(i));
+        std::string range = columns.at(1).at(i);
+        double low = std::stod(columns.at(2).at(i));
+        double high = std::stod(columns.at(3).at(i));
+        double error = std::stod(columns.at(4).at(i));
+        if ((region != 1 && region != 2) || (range != "high" && range != "low") || std::stoi(columns.at(5).at(i)) != 1 ||
+            !std::isfinite(error) || error < 0.0 || error > 1.0 || low != low_cut_.at(region - 1) || high != high_cut_.at(region - 1)) {
+            throw std::runtime_error("[ReadFBDTSyst] Invalid efficiency or inconsistent cuts in " + filename_);
+        }
+        int index = 2 * (region - 1) + (range == "low");
+        if (syst.at(index) >= 0.0) throw std::runtime_error("[ReadFBDTSyst] Duplicate efficiency in " + filename_);
+        syst.at(index) = error;
+    }
+
+    // A and B use the high BDT uncertainty, C and D use the low BDT uncertainty.
+    // Vary only one of the eight bins at a time.
+    for (int i = 0; i < 8; i++) {
+        for (int sign : { 1, -1 }) {
+            std::string name = std::string("signal_hist_FBDT_") + (sign == 1 ? "p_" : "n_") + std::to_string(i);
+            TH1D* hist = static_cast<TH1D*>(nominal_->Clone(name.c_str()));
+            double scale = 1.0 + sign * syst.at(i / 2);
+            hist->SetBinContent(i + 1, scale * nominal_->GetBinContent(i + 1));
+            hist->SetBinError(i + 1, scale * nominal_->GetBinError(i + 1));
+            signal_FBDT_->push_back(hist);
+        }
+    }
 }
 
 inline void Validate_ABCD(TH1* validation_, const char* filename_, const std::vector<double>& sideband_BDT_cuts_, const std::vector<double>& validation_BDT_cuts_, std::vector<double>* validation_kappa_, std::vector<double>* validation_discrepancy_) {

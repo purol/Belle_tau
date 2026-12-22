@@ -15,13 +15,27 @@ submit_code() {
   local indicator=$4
   local LogName=$5
 
-  get_params "./${VerName}/${Analysis_VerName}/ALP/final_output" | while read mass life A B; do
+  local Params
+  Params=$(get_params "./${VerName}/${Analysis_VerName}/ALP/final_output")
+  if [[ -z "$Params" ]]; then
+    echo "No ALP samples found."
+    exit 1
+  fi
+
+  while read mass life A B; do
     mkdir -p "./${VerName}/${Analysis_VerName}/cal_out_${mass}_${life}_${A}_${B}"
     mkdir -p "./${VerName}/${Analysis_VerName}/cal_log_${mass}_${life}_${A}_${B}"
 
+    local LogFile="./${VerName}/${Analysis_VerName}/cal_log_${mass}_${life}_${A}_${B}/${LogName}_${indicator}.log"
+    : > "$LogFile"
+    if [[ $? -ne 0 ]]; then
+      echo "Cannot initialize log file: $LogFile"
+      exit 1
+    fi
+
     bsub -q s \
     -J SYSTCAL \
-    -o "./${VerName}/${Analysis_VerName}/cal_log_${mass}_${life}_${A}_${B}/${LogName}_${indicator}.log" \
+    -o "$LogFile" \
     ${Code} \
     "./${VerName}/${Analysis_VerName}" \
     "final_output_after_application" \
@@ -33,9 +47,15 @@ submit_code() {
     "${mass}" \
     "${life}" \
     "${A}" \
-    "${B}"
+    "${B}" \
+    "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
+    "${Trigger_syst_vars_STR}"
+    if [[ $? -ne 0 ]]; then
+      echo "Failed to submit calculator job."
+      exit 1
+    fi
 
-  done
+  done <<< "$Params"
 }
 
 
@@ -58,3 +78,8 @@ for i in {0..99}; do
     submit_code ${code} ${Analysis_Name} ${NToys} ${i} "KS0_calculator"
 done
 
+code="${Belle_tau_DIR}/analysis_code/bin/trigger_calculator_ALP"
+NToys=1
+for i in {0..99}; do
+    submit_code ${code} ${Analysis_Name} ${NToys} ${i} "trigger_calculator"
+done

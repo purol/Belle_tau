@@ -10,9 +10,16 @@ submit_code() {
   mkdir -p "./${VerName}/${Analysis_VerName}/cal_out"
   mkdir -p "./${VerName}/${Analysis_VerName}/cal_log"
 
+  local LogFile="./${VerName}/${Analysis_VerName}/cal_log/${LogName}_${indicator}.log"
+  : > "$LogFile"
+  if [[ $? -ne 0 ]]; then
+    echo "Cannot initialize log file: $LogFile"
+    exit 1
+  fi
+
   bsub -q s \
   -J SYSTCAL \
-  -o "./${VerName}/${Analysis_VerName}/cal_log/${LogName}_${indicator}.log" \
+  -o "$LogFile" \
   ${Code} \
   "./${VerName}/${Analysis_VerName}" \
   "final_output_after_application" \
@@ -20,7 +27,13 @@ submit_code() {
   ${NToys} \
   ${indicator} \
   "${Signal_Type}" \
-  "${Background_Types_STR}"
+  "${Background_Types_STR}" \
+  "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" \
+  "${Trigger_syst_vars_STR}"
+  if [[ $? -ne 0 ]]; then
+    echo "Failed to submit calculator job."
+    exit 1
+  fi
 }
 
 
@@ -37,3 +50,8 @@ for i in {0..99}; do
     submit_code ${code} ${Analysis_Name} ${NToys} ${i} "L_calculator"
 done
 
+code="${Belle_tau_DIR}/analysis_code/bin/trigger_calculator"
+NToys=1
+for i in {0..99}; do
+    submit_code ${code} ${Analysis_Name} ${NToys} ${i} "trigger_calculator"
+done

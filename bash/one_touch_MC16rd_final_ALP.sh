@@ -85,6 +85,12 @@ input_variables_two=(
 ) # list of input variables for the region 2
 
 export FBDT_weight_DIR="/home/belle2/junewoo/storage_ghi/tau_Analysis/Yuugi_ALP/MC16ri/v000" # FBDT weight file path
+export CTRL_trigger_analysis_DIR="/home/belle2/junewoo/storage_ghi/tau_Analysis/Yuugi_ALP_CTRL_trigger/MC16rd/v000" # CTRL_ALP_trigger analysis path
+export CTRL_analysis_DIR="/home/belle2/junewoo/storage_ghi/tau_Analysis/Yuugi_ALP_CTRL/MC16rd/v000" # CTRL analysis path
+export Trigger_syst_vars=(
+    "highest_pt"
+    "lowest_pt"
+) # list of candidate variables
 export ToyMC_NToys=100 # number of toys per injected mu (11 points; range depends on ALP lifetime)
 export ToyMC_ToysPerJob=10 # number of toys in one batch job; adjust to the queue time limit
 export ToyMC_CLsToys=1000 # number of CLs toys per hypothesis and scan point
@@ -159,6 +165,9 @@ Background_Legends_STR=$(IFS=:; echo "${Background_Legends[*]}")
 export syst_Types_STR
 syst_Types_STR=$(IFS=:; echo "${syst_Types[*]}")
 
+export Trigger_syst_vars_STR
+Trigger_syst_vars_STR=$(IFS=:; echo "${Trigger_syst_vars[*]}")
+
 wait_all_job() {
   while true; do
     # Get the number of jobs (excluding the header line)
@@ -194,14 +203,46 @@ wait_job() {
   done
 }
 
+if [[ ! -s "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" ]]; then
+  echo "Missing trigger correction. Stopping the one touch analysis."
+  exit 1
+fi
+
 bash ${shell_DIR}/submitter_Calculator_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Job submission failed. Stopping the one touch analysis."
+  exit 1
+fi
 wait_job "SYSTCAL"
+bash ${shell_DIR}/checker_Calculator_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Unsuccessful logs found. Stopping the one touch analysis."
+  exit 1
+fi
 
 bash ${shell_DIR}/submitter_PCA_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Job submission failed. Stopping the one touch analysis."
+  exit 1
+fi
 wait_job "PCA"
+bash ${shell_DIR}/checker_PCA_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Unsuccessful logs found. Stopping the one touch analysis."
+  exit 1
+fi
 
 bash ${shell_DIR}/submitter_Create_workspace_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Job submission failed. Stopping the one touch analysis."
+  exit 1
+fi
 wait_job "CRTWS"
+bash ${shell_DIR}/checker_Create_workspace_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Unsuccessful logs found. Stopping the one touch analysis."
+  exit 1
+fi
 
 bash ${shell_DIR}/submitter_ToyMC_ALP.sh
 wait_job "TAUTOY"
