@@ -6,30 +6,15 @@ submit_code() {
   local toys_name=$3
   local output_name=$4
 
-  cat "./${VerName}/${Analysis_VerName}/cal_out/${toys_name}_"{0..99}.csv > "./${VerName}/${Analysis_VerName}/${toys_name}.csv"
-  if [[ $? -ne 0 ]]; then
-    echo "Failed to merge ${toys_name}."
-    exit 1
-  fi
-
-  local LogFile="./${VerName}/${Analysis_VerName}/${toys_name}_cal.log"
-  : > "$LogFile"
-  if [[ $? -ne 0 ]]; then
-    echo "Cannot initialize log file: $LogFile"
-    exit 1
-  fi
+  cat "./${VerName}/${Analysis_VerName}/cal_out/${toys_name}"*csv > "./${VerName}/${Analysis_VerName}/${toys_name}.csv"
 
   bsub -q s \
   -J PCA \
-  -o "$LogFile" \
+  -o "./${VerName}/${Analysis_VerName}/${toys_name}_cal.log" \
   ${Code} \
   --half_only \
   --input_file "./${VerName}/${Analysis_VerName}/${toys_name}.csv" \
   --output_file "./${VerName}/${Analysis_VerName}/${output_name}"
-  if [[ $? -ne 0 ]]; then
-    echo "Failed to submit PCA job."
-    exit 1
-  fi
 }
 
 

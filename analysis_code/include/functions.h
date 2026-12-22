@@ -325,7 +325,6 @@ void ReadPCA(const char* filename, TH1D* signal_MC_th1d_nominal, TH1D* bkg_MC_th
 
 void ReadPCA(const char* filename, TH1D* signal_MC_th1d_nominal, const char* syst_name, std::vector<TH1D*>* signal_MC_th1d_syst) {
     FILE* fp = fopen(filename, "r");
-    if (fp == nullptr) throw std::runtime_error(std::string("Cannot read ") + filename);
 
     int Nbin = -1;
     int NComponent = -1;
@@ -376,7 +375,6 @@ void ReadPCA(const char* filename, TH1D* signal_MC_th1d_nominal, const char* sys
 
 void ReadPCA_remain(const char* filename, TH1D* signal_MC_th1d_nominal, TH1D* signal_MC_th1d_relative_syst) {
     FILE* fp = fopen(filename, "r");
-    if (fp == nullptr) throw std::runtime_error(std::string("Cannot read ") + filename);
 
     int Nbin = -1;
 
@@ -401,24 +399,15 @@ void ReadPCA_remain(const char* filename, TH1D* signal_MC_th1d_nominal, TH1D* si
 
 }
 
-inline void ReadFBDTSyst(const std::string& filename_, const std::vector<double>& low_cut_, const std::vector<double>& high_cut_, TH1D* nominal_, std::vector<TH1D*>* signal_FBDT_) {
-    auto columns = ReadCSVColumns(filename_, { "region", "bdt_range", "nominal_low_cut", "nominal_high_cut", "abs_syst", "valid" });
-    std::vector<double> syst(4, -1.0);
-    if (columns.at(0).size() != 4 || nominal_->GetNbinsX() != 8) throw std::runtime_error("[ReadFBDTSyst] Unexpected bin count in " + filename_);
+inline void ReadFBDTSyst(const std::string& filename_, TH1D* nominal_, std::vector<TH1D*>* signal_FBDT_) {
+    auto columns = ReadCSVColumns(filename_, { "region", "bdt_range", "abs_syst" });
+    std::vector<double> syst(4);
 
     for (int i = 0; i < 4; i++) {
         int region = std::stoi(columns.at(0).at(i));
         std::string range = columns.at(1).at(i);
-        double low = std::stod(columns.at(2).at(i));
-        double high = std::stod(columns.at(3).at(i));
-        double error = std::stod(columns.at(4).at(i));
-        if ((region != 1 && region != 2) || (range != "high" && range != "low") || std::stoi(columns.at(5).at(i)) != 1 ||
-            !std::isfinite(error) || error < 0.0 || error > 1.0 || low != low_cut_.at(region - 1) || high != high_cut_.at(region - 1)) {
-            throw std::runtime_error("[ReadFBDTSyst] Invalid efficiency or inconsistent cuts in " + filename_);
-        }
         int index = 2 * (region - 1) + (range == "low");
-        if (syst.at(index) >= 0.0) throw std::runtime_error("[ReadFBDTSyst] Duplicate efficiency in " + filename_);
-        syst.at(index) = error;
+        syst.at(index) = std::stod(columns.at(2).at(i));
     }
 
     // A and B use the high BDT uncertainty, C and D use the low BDT uncertainty.

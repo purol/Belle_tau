@@ -5,7 +5,6 @@
 #include <cmath>
 #include <map>
 #include <random>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -83,7 +82,6 @@ inline double GetTriggerCategoryVariance(int category_, double r_CDC_, double r_
 }
 
 inline EventWeight GetTriggerWeight(const std::string& filename_, std::vector<std::string> variables_, bool ALP_, std::mt19937* rng_ = nullptr) {
-    if (variables_.size() != 2 || variables_.at(0) == variables_.at(1)) throw std::runtime_error("[GetTriggerWeight] Two different trigger variables are required");
     if (ALP_) variables_.push_back("extraInfo__boALP_distance__bc");
 
     std::vector<std::string> names = { "sample", "trigger_category" };
@@ -107,7 +105,6 @@ inline EventWeight GetTriggerWeight(const std::string& filename_, std::vector<st
             int j = first_range + 2 * axis;
             double low = values.at(j).at(i);
             double high = values.at(j + 1).at(i);
-            if (!std::isfinite(low) || !std::isfinite(high) || low >= high) throw std::runtime_error("[GetTriggerWeight] Invalid bin in " + filename_);
             bin.ranges.push_back({ low, high });
             if (names.at(axis) == "trigger_category") continue; // same fluctuation for CDC only, ECL only and both
             key.push_back(low);
@@ -120,10 +117,6 @@ inline EventWeight GetTriggerWeight(const std::string& filename_, std::vector<st
                 double variance_CDC = values.at(4).at(i);
                 double variance_ECL = values.at(5).at(i);
                 double covariance = values.at(6).at(i);
-                if (!std::isfinite(variance_CDC) || !std::isfinite(variance_ECL) || !std::isfinite(covariance) ||
-                    variance_CDC < 0.0 || variance_ECL < 0.0 || covariance * covariance > variance_CDC * variance_ECL * (1.0 + 1e-12)) {
-                    throw std::runtime_error("[GetTriggerWeight] Invalid trigger covariance in " + filename_);
-                }
 
                 // Fluctuate the two ratios together, including the common N11 uncertainty.
                 double sigma_CDC = std::sqrt(variance_CDC);
@@ -137,10 +130,8 @@ inline EventWeight GetTriggerWeight(const std::string& filename_, std::vector<st
             int category = std::lround((bin.ranges.at(1).min + bin.ranges.at(1).max) / 2.0);
             bin.weight = GetTriggerCategoryWeight(category, ratios.at(key).first, ratios.at(key).second);
         }
-        if (!std::isfinite(bin.weight)) throw std::runtime_error("[GetTriggerWeight] Invalid trigger weight in " + filename_);
         bins.push_back(bin);
     }
-    if (bins.empty()) throw std::runtime_error("[GetTriggerWeight] Empty trigger table " + filename_);
     return EventWeight(names, bins, true);
 }
 

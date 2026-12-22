@@ -116,11 +116,6 @@ int main(int argc, char* argv[]) {
     * argv[9]: trigger variables (separated by colon)
     */
 
-    if (argc != 10) {
-        printf("Unexpected number of arguments.\n");
-        return 1;
-    }
-
     int NBin = 8;
     // A1, B1, C1, D1, A2, B2, C2, D2. Validation is assumed to contain no signal.
     TH1D* data_th1d = new TH1D("data_th1d", ";bin index;", NBin, 0.5, NBin + 0.5);

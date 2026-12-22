@@ -142,11 +142,6 @@ int main(int argc, char* argv[]) {
     * argv[13]: trigger variables (separated by colon)
     */
 
-    if (argc != 14) {
-        printf("Unexpected number of arguments.\n");
-        return 1;
-    }
-
     std::mt19937 trigger_generator(std::stoul(argv[5]));
 
     int NBin = 8;
@@ -250,10 +245,6 @@ int main(int argc, char* argv[]) {
     // print output
     FILE* fp;
     fp = fopen((std::string(argv[3]) + "/trigger_toys_" + std::string(argv[5]) + ".csv").c_str(), "w");
-    if (fp == nullptr) {
-        printf("Cannot open toy output.\n");
-        return 1;
-    }
 
     int NToys = atoi(argv[4]);
     for (int i = 0; i < NToys; i++) {

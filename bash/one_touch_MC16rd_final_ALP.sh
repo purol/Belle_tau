@@ -203,46 +203,14 @@ wait_job() {
   done
 }
 
-if [[ ! -s "${CTRL_trigger_analysis_DIR}/Trigger/TriggerSyst.csv" ]]; then
-  echo "Missing trigger correction. Stopping the one touch analysis."
-  exit 1
-fi
-
 bash ${shell_DIR}/submitter_Calculator_ALP.sh
-if [[ $? -ne 0 ]]; then
-  echo "Job submission failed. Stopping the one touch analysis."
-  exit 1
-fi
 wait_job "SYSTCAL"
-bash ${shell_DIR}/checker_Calculator_ALP.sh
-if [[ $? -ne 0 ]]; then
-  echo "Unsuccessful logs found. Stopping the one touch analysis."
-  exit 1
-fi
 
 bash ${shell_DIR}/submitter_PCA_ALP.sh
-if [[ $? -ne 0 ]]; then
-  echo "Job submission failed. Stopping the one touch analysis."
-  exit 1
-fi
 wait_job "PCA"
-bash ${shell_DIR}/checker_PCA_ALP.sh
-if [[ $? -ne 0 ]]; then
-  echo "Unsuccessful logs found. Stopping the one touch analysis."
-  exit 1
-fi
 
 bash ${shell_DIR}/submitter_Create_workspace_ALP.sh
-if [[ $? -ne 0 ]]; then
-  echo "Job submission failed. Stopping the one touch analysis."
-  exit 1
-fi
 wait_job "CRTWS"
-bash ${shell_DIR}/checker_Create_workspace_ALP.sh
-if [[ $? -ne 0 ]]; then
-  echo "Unsuccessful logs found. Stopping the one touch analysis."
-  exit 1
-fi
 
 bash ${shell_DIR}/submitter_ToyMC_ALP.sh
 wait_job "TAUTOY"

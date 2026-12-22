@@ -412,11 +412,6 @@ int main(int argc, char* argv[]) {
     * argv[12]: FBDT systematic path (CSV)
     */
 
-    if (argc != 13) {
-        printf("Unexpected number of arguments.\n");
-        return 1;
-    }
-
     bool use_ABCD_nonclosure = false;
     /* ABCD_nonclosure is commented out for now. Uncomment the next line to include the independent validation systematic. */
     // use_ABCD_nonclosure = true;
@@ -521,7 +516,7 @@ int main(int argc, char* argv[]) {
     ReadPCA_remain((std::string(argv[1]) + "/trigger_PCA_remain").c_str(), signal_MC_th1d, signal_MC_th1d_uncorr);
 
     // FBDT efficiency
-    ReadFBDTSyst(argv[12], sideband_BDT_cuts, { BDT_cut_1, BDT_cut_2 }, signal_MC_th1d, &signal_MC_th1d_FBDT);
+    ReadFBDTSyst(argv[12], signal_MC_th1d, &signal_MC_th1d_FBDT);
 
     // muonID histogram
     ReadPCA((std::string(argv[1]) + "/muonID_PCA").c_str(), signal_MC_th1d, "muonID", &signal_MC_th1d_muonID);

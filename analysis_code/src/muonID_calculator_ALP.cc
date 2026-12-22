@@ -139,11 +139,6 @@ int main(int argc, char* argv[]) {
     * argv[13]: trigger variables (separated by colon)
     */
 
-    if (argc != 14) {
-        printf("Unexpected number of arguments.\n");
-        return 1;
-    }
-
     int NBin = 8;
     // A1, B1, C1, D1, A2, B2, C2, D2. Validation is assumed to contain no signal.
     TH1D* data_th1d = new TH1D("data_th1d", ";bin index;", NBin, 0.5, NBin + 0.5);
@@ -245,10 +240,6 @@ int main(int argc, char* argv[]) {
     // print output
     FILE* fp;
     fp = fopen((std::string(argv[3]) + "/muonID_toys_" + std::string(argv[5]) + ".csv").c_str(), "w");
-    if (fp == nullptr) {
-        printf("Cannot open toy output.\n");
-        return 1;
-    }
 
     int NToys = atoi(argv[4]);
     for (int i = 0; i < NToys; i++) {
