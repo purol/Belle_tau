@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string>
 #include <vector>
+#include <map>
 
 #include "TFile.h"
 
@@ -45,6 +46,16 @@ int main(int argc, char* argv[]) {
     }
 
     std::string variable_name(argv[1]);
+
+    const std::map<std::string, std::string> axis_titles = {
+        {"M", "M [GeV/c^{2}]"}
+    };
+
+    std::string axis_title(argv[5]);
+
+    auto it = axis_titles.find(variable_name);
+
+    if (it != axis_titles.end()) axis_title = it->second;
 
     std::vector<std::string> MC_list = split(argv[6], ':');
     std::vector<std::string> MC_legend_list = split(argv[7], ':');
@@ -127,13 +138,16 @@ int main(int argc, char* argv[]) {
 
     // compare the distribution before and after qqbar correction
     if (argc == 16 && std::string(argv[15]) != "") {
-        loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + "_before_qqbar_correction.png").c_str(), false, false, "579 fb^{-1}");
+        loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + "_before_qqbar_correction.png").c_str(), false, false, "579 fb^{-1}");
         DefineQQbarCategory(loader);
         loader.AddWeight("qqbar_weight", { {"qqbar_category", "qqbar_category"} });
     }
 
-    if(argc == 10) loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), false, false, "579 fb^{-1}");
-    else loader.DrawStack(variable_name.c_str(), (";" + std::string(argv[5]) + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), false, false, "579 fb^{-1}");
+    if (argc == 10) loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), false, false, "579 fb^{-1}");
+    else {
+        loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), false, false, "579 fb^{-1}");
+        if (argc == 15) loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + ".pdf").c_str(), false, false, "579 fb^{-1}");
+    }
 
     loader.end();
 

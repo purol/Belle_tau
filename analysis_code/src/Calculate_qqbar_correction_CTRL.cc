@@ -2,6 +2,7 @@
 #include <cmath>
 #include <string>
 #include <vector>
+#include <map>
 
 #include "TFile.h"
 #include "TH1D.h"
@@ -67,14 +68,24 @@ int main(int argc, char* argv[]) {
 
     std::vector<std::string> variables = { "M" };
 
+    const std::map<std::string, std::string> axis_titles = {
+        {"M", "M [GeV/c^{2}]"}
+    };
+
     std::vector<TH1D*> control_histograms;
     std::vector<TH1D*> qqbar_histograms;
     std::vector<TH1D*> other_background_histograms;
     std::vector<TH1D*> data_histograms;
     for (int i = 0; i < variables.size(); i++) {
+        std::string axis_title = variables.at(i);
+
+        auto it = axis_titles.find(variables.at(i));
+
+        if (it != axis_titles.end()) axis_title = it->second;
+
         double min = 1.75;
         double max = 1.85;
-        control_histograms.push_back(new TH1D(("control_" + variables.at(i)).c_str(), (";" + variables.at(i) + ";Number of events").c_str(), 50, min, max));
+        control_histograms.push_back(new TH1D(("control_" + variables.at(i)).c_str(), (";" + axis_title + ";Number of events").c_str(), 50, min, max));
         qqbar_histograms.push_back(new TH1D(("qqbar_" + variables.at(i)).c_str(), "", 50, min, max));
         other_background_histograms.push_back(new TH1D(("other_background_" + variables.at(i)).c_str(), "", 50, min, max));
         data_histograms.push_back(new TH1D(("data_" + variables.at(i)).c_str(), "", 50, min, max));
@@ -195,18 +206,20 @@ int main(int argc, char* argv[]) {
         before.SetMaximum(1.3 * maximum);
         TCanvas canvas("canvas", "", 800, 800);
         canvas.SetLeftMargin(0.17); canvas.SetBottomMargin(0.15);
-        before.GetXaxis()->SetTitleSize(0.04); before.GetXaxis()->SetLabelSize(0.032); before.GetXaxis()->SetTitleOffset(1.0);
-        before.GetYaxis()->SetTitleSize(0.04); before.GetYaxis()->SetLabelSize(0.032); before.GetYaxis()->SetTitleOffset(1.5);
+        before.GetXaxis()->SetNdivisions(505);
+        before.GetXaxis()->SetTitleSize(0.06); before.GetXaxis()->SetLabelSize(0.042); before.GetXaxis()->SetTitleOffset(1.1);
+        before.GetYaxis()->SetTitleSize(0.045); before.GetYaxis()->SetLabelSize(0.042); before.GetYaxis()->SetTitleOffset(1.3);
         before.Draw("HIST");
         after.Draw("HIST SAME");
         data_histograms.at(i)->Draw("E SAME");
-        TLegend legend(0.45, 0.70, 0.90, 0.89);
-        legend.SetTextFont(42); legend.SetTextSize(0.035);
+        TLegend legend(0.36, 0.70, 0.90, 0.89);
+        legend.SetTextFont(42); legend.SetTextSize(0.042);
         legend.AddEntry(data_histograms.at(i), "data", "lep");
         legend.AddEntry(&before, "MC before correction", "l");
         legend.AddEntry(&after, "MC after correction", "l");
         legend.Draw();
         canvas.SaveAs((std::string(argv[3]) + "/" + variables.at(i) + "_qqbar_correction.png").c_str());
+        canvas.Print((std::string(argv[3]) + "/" + variables.at(i) + "_qqbar_correction.pdf").c_str(), "pdf Portrait");
         control_histograms.at(i)->Write();
         qqbar_histograms.at(i)->Write();
         other_background_histograms.at(i)->Write();
