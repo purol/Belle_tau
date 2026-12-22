@@ -4,6 +4,7 @@
 #include <map>
 
 #include "TFile.h"
+#include "TGaxis.h"
 
 #include "Loader.h"
 #include "TriggerCorrection.h"
@@ -48,12 +49,20 @@ int main(int argc, char* argv[]) {
     std::string variable_name(argv[1]);
 
     const std::map<std::string, std::string> axis_titles = {
-        {"M", "M [GeV/c^{2}]"}
+        {"M", "M [GeV/c^{2}]"},
+        {"BDT_output_1", "#it{O}_{BDT1}"},
+        {"BDT_output_2", "#it{O}_{BDT2}"}
     };
+
+    std::string axis_name = variable_name;
+    if (control_sample == "CTRL_ALP") {
+        if (variable_name.find("BDT_output_1_") == 0) axis_name = "BDT_output_1";
+        else if (variable_name.find("BDT_output_2_") == 0) axis_name = "BDT_output_2";
+    }
 
     std::string axis_title(argv[5]);
 
-    auto it = axis_titles.find(variable_name);
+    auto it = axis_titles.find(axis_name);
 
     if (it != axis_titles.end()) axis_title = it->second;
 
@@ -136,17 +145,23 @@ int main(int argc, char* argv[]) {
     loader.SetMC(MC_legend_list);
     loader.SetData(data_legend_list);
 
+    if (axis_name == "BDT_output_1" || axis_name == "BDT_output_2") TGaxis::SetMaxDigits(4);
+
     // compare the distribution before and after qqbar correction
     if (argc == 16 && std::string(argv[15]) != "") {
         loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + "_before_qqbar_correction.png").c_str(), false, false, "579 fb^{-1}");
+        loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + "_before_qqbar_correction.pdf").c_str(), false, false, "579 fb^{-1}");
         DefineQQbarCategory(loader);
         loader.AddWeight("qqbar_weight", { {"qqbar_category", "qqbar_category"} });
     }
 
-    if (argc == 10) loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), false, false, "579 fb^{-1}");
+    if (argc == 10) {
+        loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), false, false, "579 fb^{-1}");
+        loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), (argv[4] + std::string("/") + argv[5] + ".pdf").c_str(), false, false, "579 fb^{-1}");
+    }
     else {
         loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + ".png").c_str(), false, false, "579 fb^{-1}");
-        if (argc == 15) loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + ".pdf").c_str(), false, false, "579 fb^{-1}");
+        loader.DrawStack(variable_name.c_str(), (";" + axis_title + ";arbitrary unit").c_str(), 50, std::stod(argv[10]), std::stod(argv[11]), (argv[4] + std::string("/") + argv[5] + ".pdf").c_str(), false, false, "579 fb^{-1}");
     }
 
     loader.end();
