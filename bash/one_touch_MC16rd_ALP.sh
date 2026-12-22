@@ -240,31 +240,3 @@ bash ${shell_DIR}/submitter_PCA_ALP.sh
 wait_job "PCA"
 
 bash ${shell_DIR}/submitter_GetCorrelation_ALP.sh
-
-bash ${shell_DIR}/submitter_Create_workspace_ALP.sh
-wait_job "CRTWS"
-
-bash ${shell_DIR}/submitter_ToyMC_ALP.sh
-wait_job "TAUTOY"
-
-bash ${shell_DIR}/submitter_ReadToyMC_ALP.sh
-wait_job "READTOY"
-
-bash ${shell_DIR}/checker_ToyMC_ALP.sh
-if [[ $? -ne 0 ]]; then
-  echo "Unsuccessful logs found. Stopping the one touch analysis."
-  exit 1
-fi
-
-bash ${shell_DIR}/submitter_CLs_ALP.sh
-wait_job "TAUCLS"
-
-bash ${shell_DIR}/submitter_Merge_ALP.sh
-wait_job "MERGECLS"
-
-bash ${shell_DIR}/submitter_ReadCLs_ALP.sh
-wait_job "READCLS"
-
-bash ${shell_DIR}/submitter_Plotter_ALP.sh
-
-bash ${shell_DIR}/submitter_Plotter_secondary_ALP.sh
