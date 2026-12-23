@@ -11,21 +11,16 @@ get_params() {
 check_log_files(){
   local VerName=$1 # ex. Alice
 
-  local Params
-  Params=$(get_params "./${VerName}/${Analysis_VerName}/ALP/final_output")
-  if [[ -z "$Params" ]]; then
-    echo "No ALP samples found."
-    return 1
-  fi
+  get_params "./${VerName}/${Analysis_VerName}/ALP/final_output" | while read mass life A B; do
 
-  while read mass life A B; do
     local LogFile="./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/ToyMC.log"
-    if ! grep -Fxq "Successfully completed." "$LogFile"; then
+    if ! awk '/^Sender: LSF System/ { ok=0 } /^Successfully completed\.$/ { ok=1 } END { exit !ok }' "$LogFile"; then
       echo "Unsuccessful log found in: $LogFile"
-      return 1
+      exit 1  # Return non-zero status to indicate failure
     fi
 
-  done <<< "$Params"
+  done
+
 }
 
 check_log_files "${Analysis_Name}" || exit 1

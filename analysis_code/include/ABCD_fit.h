@@ -56,6 +56,7 @@ inline void Set_ABCD_boundaries(RooWorkspace* w, RooAbsData& data, RooArgSet* sa
         RooRealVar* T_AB = w->var(("ABCD_T_AB" + suffix).c_str());
         RooRealVar* T_CD = w->var(("ABCD_T_CD" + suffix).c_str());
         RooRealVar* p = w->var(("ABCD_p" + suffix).c_str());
+        if (!T_AB || !T_CD || !p) throw std::runtime_error("[ABCD fit] rebuild the workspace with T_AB, T_CD and p before running CLs");
         // keep externally fixed regions
         if (T_AB->isConstant() || T_CD->isConstant() || p->isConstant()) continue;
         double nA = counts[4 * (i - 1)];
@@ -101,13 +102,6 @@ public:
         RooRealVar* observable = w->var("obs_x_Belle_II");
         if (observable == nullptr || observable->getBinning().numBins() != 8) {
             throw std::runtime_error("[ABCD fit] expected the eight-bin Belle_II model");
-        }
-        for (int i = 1; i <= 2; i++) {
-            for (const std::string& name : { "ABCD_T_AB", "ABCD_T_CD", "ABCD_p" }) {
-                if (w->var((name + "_region" + std::to_string(i)).c_str()) == nullptr) {
-                    throw std::runtime_error("[ABCD fit] rebuild the workspace with T_AB, T_CD and p before running CLs");
-                }
-            }
         }
         // create a new NLL for each dataset
         RooStats::ProfileLikelihoodTestStat::SetAlwaysReuseNLL(false);

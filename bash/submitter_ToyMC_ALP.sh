@@ -17,11 +17,6 @@ submit_ToyMC() {
   local CLsToys=${ToyMC_CLsToys:-10000} # number of CLs toys per hypothesis
   local Seed=${ToyMC_Seed:-12345} # base random seed
 
-  if (( NToys < 1 || NToys > 10000 || ToysPerJob < 1 )); then
-    echo "Invalid ToyMC batch size."
-    return 1
-  fi
-
   get_params "./${VerName}/${Analysis_VerName}/ALP/final_output" | while read mass life A B; do
 
     local InjectionStep=0.3 # injected mu step; 11 points from zero
@@ -48,25 +43,16 @@ submit_ToyMC() {
       ScanStep=0.2
     fi
 
-    if [[ ! -f "./${VerName}/${Analysis_VerName}/workspace_${mass}_${life}_${A}_${B}.root" ]]; then
-      echo "Missing ToyMC workspace."
-      return 1
-    fi
-    if [[ ! -f "./${VerName}/${Analysis_VerName}/histogram_output_${mass}_${life}_${A}_${B}.root" ]]; then
-      echo "Missing ToyMC MC histograms."
-      return 1
-    fi
     mkdir -p "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/out"
     mkdir -p "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/log"
 
     for mu in $(seq 0 ${InjectionStep} ${MuMax})
     do
-      for (( index=0; index<NToys; index+=ToysPerJob )); do
+      for index in $(seq 0 ${ToysPerJob} $((NToys - 1))); do
         local Count=$ToysPerJob
         if (( index + Count > NToys )); then
           Count=$((NToys - index))
         fi
-        : > "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/log/${mu}_${index}.log" || return 1
         bsub -q s \
         -J TAUTOY \
         -o "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/log/${mu}_${index}.log" \
@@ -80,7 +66,7 @@ submit_ToyMC() {
         ${CLsToys} \
         ${ScanStep} \
         ${Seed} \
-        ${InjectionStep} || return 1
+        ${InjectionStep}
       done
     done
 

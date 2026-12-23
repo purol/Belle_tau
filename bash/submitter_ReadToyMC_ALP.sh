@@ -13,12 +13,6 @@ submit_code() {
   local VerName=$2 # ex. Alice
 
   local NToys=${ToyMC_NToys:-10000} # number of toys per injected mu
-  local ToysPerJob=${ToyMC_ToysPerJob:-10} # number of toys in one batch job
-
-  if (( NToys < 1 || NToys > 10000 || ToysPerJob < 1 )); then
-    echo "Invalid ToyMC batch size."
-    return 1
-  fi
 
   get_params "./${VerName}/${Analysis_VerName}/ALP/final_output" | while read mass life A B; do
 
@@ -34,23 +28,7 @@ submit_code() {
     elif awk -v life="$life" 'BEGIN { exit !(life >= 10 && life < 50) }'; then
       InjectionStep=0.4
     fi
-    local MuMax
-    MuMax=$(awk -v step="$InjectionStep" 'BEGIN { print 10 * step }')
 
-    mkdir -p "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}"
-
-    for mu in $(seq 0 ${InjectionStep} ${MuMax})
-    do
-      for (( index=0; index<NToys; index+=ToysPerJob )); do
-        local LogFile="./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/log/${mu}_${index}.log"
-        if ! grep -Fxq "Successfully completed." "$LogFile"; then
-          echo "Unsuccessful log found in: $LogFile"
-          return 1
-        fi
-      done
-    done
-
-    : > "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/ToyMC.log" || return 1
     bsub -q s \
     -J READTOY \
     -o "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/ToyMC.log" \
@@ -58,10 +36,9 @@ submit_code() {
     "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/out" \
     "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}" \
     ${NToys} \
-    ${InjectionStep} || return 1
+    ${InjectionStep}
 
   done
-
 }
 
 

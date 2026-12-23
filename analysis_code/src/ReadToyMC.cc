@@ -34,14 +34,10 @@ bool ReadToyResults(TChain* toys, int expected, double injection_step,
 	toys->SetBranchAddress("ul_status", &ul_status);
 	toys->SetBranchAddress("at_boundary", &at_boundary);
 	for (Long64_t i = 0; i < toys->GetEntries(); i++) {
-		if (toys->GetEntry(i) <= 0) {
-			printf("[ERROR] cannot read toy entry %lld\n", i);
-			return false;
-		}
-		if (!std::isfinite(injected) || injected < 0.0 || injected > 10.0 * injection_step || index < 0 || index >= expected) {
-			printf("[ERROR] invalid injected mu or toy index\n");
-			return false;
-		}
+		if (toys->GetEntry(i) <= 0) return false;
+		if (!std::isfinite(injected) || injected < 0.0 || injected > 10.0 * injection_step) return false;
+		if (index < 0 || index >= expected) return false;
+
 		int mu_index = (int)std::lround(injected / injection_step);
 		if (std::abs(injected - mu_index * injection_step) > 1e-8) {
 			printf("[ERROR] injected mu does not match the requested step\n");
@@ -137,17 +133,11 @@ int main(int argc, char* argv[]) {
 	* argv[4]: injected mu step
 	*/
 
-	if (argc != 5) {
-		printf("[ERROR] expected ToyMC root path, output path, number of toys per injected mu and injected mu step\n");
-		return 1;
-	}
 	int expected = std::stoi(argv[3]);
 	double injection_step = std::stod(argv[4]);
 	double mu_max = 10.0 * injection_step;
-	if (expected < 1 || expected > 10000 || injection_step <= 0.0 || !std::isfinite(mu_max)) {
-		printf("[ERROR] invalid number of toys or injected mu step\n");
-		return 1;
-	}
+	if (expected < 1 || injection_step <= 0.0 || !std::isfinite(mu_max)) return 1;
+
 	gROOT->SetBatch(true);
 	TChain toys("toys");
 	TChain scans("scan");
@@ -163,14 +153,9 @@ int main(int argc, char* argv[]) {
 
 	// merge toy and scan trees
 	TFile output((std::string(argv[2]) + "/ToyMC.root").c_str(), "RECREATE");
-	if (output.IsZombie()) {
-		printf("[ERROR] cannot create summary ROOT file\n");
-		return 1;
-	}
-	if (!toys.CloneTree(-1, "fast") || !scans.CloneTree(-1, "fast")) {
-		printf("[ERROR] cannot merge toy trees\n");
-		return 1;
-	}
+	if (output.IsZombie()) return 1;
+	if (!toys.CloneTree(-1, "fast") || !scans.CloneTree(-1, "fast")) return 1;
+
 	double mu, mean, mean_error, bias, median, minus1, plus1, minus2, plus2;
 	double coverage, coverage_error, coverage_low, coverage_high, coverage_valid, coverage_valid_error, fit_failure, ul_failure;
 	int total, fits, limits, covered, boundaries, ambiguous;
@@ -211,10 +196,7 @@ int main(int argc, char* argv[]) {
 
 	// print result
 	FILE* fp = fopen((std::string(argv[2]) + "/ToyMC.txt").c_str(), "w");
-	if (!fp) {
-		printf("[ERROR] cannot create summary text file\n");
-		return 1;
-	}
+	if (!fp) return 1;
 	fprintf(fp, "# Mean and UL quantiles use successful calculations. coverage is NaN if any UL failed.\n");
 	fprintf(fp, "# coverage_low/high bound full-ensemble coverage by treating failed ULs as all excluded/all covered.\n");
 	fprintf(fp, "# mu total fits limits mean mean_error bias ul_median ul_2.5%% ul_16%% ul_84%% ul_97.5%% "
@@ -285,10 +267,8 @@ int main(int argc, char* argv[]) {
 	tree.Write();
 	output.Write();
 	output.Flush();
-	if (output.TestBit(TFile::kWriteError)) {
-		printf("[ERROR] failed to write summary ROOT file\n");
-		return 1;
-	}
+	if (output.TestBit(TFile::kWriteError)) return 1;
+
 	printf("Successfully completed ReadToyMC.\n");
 	return 0;
 }
