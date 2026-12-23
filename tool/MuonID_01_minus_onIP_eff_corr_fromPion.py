@@ -32,4 +32,13 @@ fig, ax = plt.subplots()
 efficiency.plot(display_plots=False, fig=fig, ax=ax)
 
 fig.savefig("MuonEff01_on_minus_fromPion.png", dpi=400, bbox_inches="tight")
+
+for text in ax.texts:
+    text.set_fontsize(11.4)
+
+for axis in fig.axes:
+    axis.tick_params(labelsize=12)
+
+fig.tight_layout()
+fig.savefig("MuonEff01_on_minus_fromPion.pdf")
 plt.close(fig)
