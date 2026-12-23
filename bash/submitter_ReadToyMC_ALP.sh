@@ -20,14 +20,8 @@ submit_code() {
     return 1
   fi
 
-  local Params
-  Params=$(get_params "./${VerName}/${Analysis_VerName}/ALP/final_output")
-  if [[ -z "$Params" ]]; then
-    echo "No ALP samples found."
-    return 1
-  fi
+  get_params "./${VerName}/${Analysis_VerName}/ALP/final_output" | while read mass life A B; do
 
-  while read mass life A B; do
     local InjectionStep=0.3 # injected mu step; 11 points from zero
     if awk -v life="$life" 'BEGIN { exit !(life >= 700) }'; then
       InjectionStep=4
@@ -49,7 +43,7 @@ submit_code() {
     do
       for (( index=0; index<NToys; index+=ToysPerJob )); do
         local LogFile="./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/log/${mu}_${index}.log"
-        if [[ ! -f "$LogFile" ]] || ! grep -Fxq "Successfully completed." "$LogFile"; then
+        if ! grep -Fxq "Successfully completed." "$LogFile"; then
           echo "Unsuccessful log found in: $LogFile"
           return 1
         fi
@@ -63,14 +57,11 @@ submit_code() {
     ${Code} \
     "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/out" \
     "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}" \
-    ${ToyMC_NToys:-10000} \
-    ${InjectionStep}
-    if [[ $? -ne 0 ]]; then
-      echo "Failed to submit ReadToyMC job."
-      return 1
-    fi
+    ${NToys} \
+    ${InjectionStep} || return 1
 
-  done <<< "$Params"
+  done
+
 }
 
 

@@ -22,14 +22,8 @@ submit_ToyMC() {
     return 1
   fi
 
-  local Params
-  Params=$(get_params "./${VerName}/${Analysis_VerName}/ALP/final_output")
-  if [[ -z "$Params" ]]; then
-    echo "No ALP samples found."
-    return 1
-  fi
+  get_params "./${VerName}/${Analysis_VerName}/ALP/final_output" | while read mass life A B; do
 
-  while read mass life A B; do
     local InjectionStep=0.3 # injected mu step; 11 points from zero
     if awk -v life="$life" 'BEGIN { exit !(life >= 700) }'; then
       InjectionStep=4
@@ -86,15 +80,12 @@ submit_ToyMC() {
         ${CLsToys} \
         ${ScanStep} \
         ${Seed} \
-      ${InjectionStep}
-        if [[ $? -ne 0 ]]; then
-          echo "Failed to submit ToyMC job."
-          return 1
-        fi
+        ${InjectionStep} || return 1
       done
     done
 
-  done <<< "$Params"
+  done
+
 }
 
 

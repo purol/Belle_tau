@@ -51,11 +51,7 @@ submit_ToyMC() {
       ${CLsToys} \
       ${ScanStep} \
       ${Seed} \
-      ${InjectionStep}
-      if [[ $? -ne 0 ]]; then
-        echo "Failed to submit ToyMC job."
-        return 1
-      fi
+      ${InjectionStep} || return 1
     done
   done
 

@@ -20,7 +20,7 @@ check_log_files(){
 
   while read mass life A B; do
     local LogFile="./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/ToyMC.log"
-    if [[ ! -f "$LogFile" ]] || ! grep -Fxq "Successfully completed." "$LogFile"; then
+    if ! grep -Fxq "Successfully completed." "$LogFile"; then
       echo "Unsuccessful log found in: $LogFile"
       return 1
     fi
@@ -28,10 +28,7 @@ check_log_files(){
   done <<< "$Params"
 }
 
-check_log_files ${Analysis_Name}
-if [[ $? -ne 0 ]]; then
-  exit 1
-fi
+check_log_files "${Analysis_Name}" || exit 1
 
 echo "All logs successfully completed."
 exit 0  # Return zero status to indicate success

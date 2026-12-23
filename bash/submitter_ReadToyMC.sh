@@ -21,7 +21,7 @@ submit_code() {
   do
     for (( index=0; index<NToys; index+=ToysPerJob )); do
       local LogFile="./${VerName}/${Analysis_VerName}/ToyMC/log/${mu}_${index}.log"
-      if [[ ! -f "$LogFile" ]] || ! grep -Fxq "Successfully completed." "$LogFile"; then
+      if ! grep -Fxq "Successfully completed." "$LogFile"; then
         echo "Unsuccessful log found in: $LogFile"
         return 1
       fi
@@ -35,12 +35,8 @@ submit_code() {
   ${Code} \
   "./${VerName}/${Analysis_VerName}/ToyMC/out" \
   "./${VerName}/${Analysis_VerName}/ToyMC" \
-  ${ToyMC_NToys:-10000} \
-  ${InjectionStep}
-  if [[ $? -ne 0 ]]; then
-    echo "Failed to submit ReadToyMC job."
-    return 1
-  fi
+  ${NToys} \
+  ${InjectionStep} || return 1
 
 }
 
