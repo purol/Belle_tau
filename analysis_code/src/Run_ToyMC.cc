@@ -8,6 +8,7 @@
 
 #include <TFile.h>
 #include <TTree.h>
+#include <TString.h>
 #include <TStopwatch.h>
 #include <TH1.h>
 #include <RooRandom.h>
@@ -17,8 +18,6 @@
 #include <RooMinimizer.h>
 #include <RooMsgService.h>
 #include <RooStats/ModelConfig.h>
-#include <RooStats/HypoTestResult.h>
-#include <RooStats/SamplingDistribution.h>
 #include <RooStats/FrequentistCalculator.h>
 #include <RooStats/ToyMCSampler.h>
 #include <RooStats/HypoTestInverter.h>
@@ -63,7 +62,7 @@ void Fit_Toy(RooWorkspace* w, RooStats::ModelConfig* model, RooAbsData& data, in
 
 
 void Get_ToyCLs(RooWorkspace* w, RooStats::ModelConfig* sbModel, RooAbsData& data, double mu, int ntoys,
-    double* cls_, double* cls_error_, int* fit_failures_, int* cls_status_) {
+    int toy_index, int scan_index, TTree* scan_, double* cls_, double* cls_error_) {
     w->loadSnapshot("ToyMC_start");
     std::unique_ptr<RooStats::ModelConfig> bModel((RooStats::ModelConfig*)sbModel->Clone("BonlyModel"));
     RooRealVar* poi = (RooRealVar*)bModel->GetParametersOfInterest()->first();
@@ -89,33 +88,24 @@ void Get_ToyCLs(RooWorkspace* w, RooStats::ModelConfig* sbModel, RooAbsData& dat
     inverter.SetFixedScan(1, mu, mu); // set number of points, xmin and xmax
 
     RooStats::HypoTestInverterResult* result = inverter.GetInterval();
+
+    // save the full result before reading CLs
+    scan_->GetDirectory()->cd();
+    if (result) result->Write(Form("result_mu_%d_%d", toy_index, scan_index));
+
     *cls_ = NAN;
     *cls_error_ = NAN;
-    *fit_failures_ = 0;
     if (result && result->ArraySize() > 0) {
         *cls_ = result->GetYValue(0);
         *cls_error_ = result->GetYError(0);
-
-        // count negative and nonfinite test statistics for the output
-        RooStats::HypoTestResult* test = result->GetResult(0);
-        for (auto distribution : { test->GetNullDistribution(), test->GetAltDistribution() }) {
-            if (!distribution) continue;
-            for (double value : distribution->GetSamplingDistribution()) {
-                if (value < 0.0 || !std::isfinite(value)) (*fit_failures_)++;
-            }
-        }
     }
-    *cls_status_ = 0;
-    if (*cls_ < 0.0 || !std::isfinite(*cls_)) {
-        printf("Got a confidence level of %f at x=%f (failed fit?). Skipping this point.\n", *cls_, mu);
-        *cls_status_ = 2;
-    }
+    scan_->Fill();
     delete result;
 }
 
 void Get_ToyLimit(RooWorkspace* w, RooStats::ModelConfig* model, RooAbsData& data, double mu_fitted, double scan_step, int cls_toys,
-    TTree* scan_, double* scan_mu_, double* scan_cls_, double* scan_cls_error_, int* scan_fit_failures_, int* scan_status_,
-    double* upper_limit_, double* upper_limit_low_, double* upper_limit_high_, double* upper_limit_error_, int* limit_status_, int* inner_failures_) {
+    int toy_index, TTree* scan_, int* scan_index_, double* scan_mu_, double* scan_cls_, double* scan_cls_error_,
+    double* upper_limit_, double* upper_limit_low_, double* upper_limit_high_, double* upper_limit_error_, int* limit_status_) {
     // status: 0 success, 1 fit failure, 2 invalid CLs, 4 no crossing, 5 scan did not converge
     double alpha = 1.0 - ConfidenceLevel;
     double low_mu = mu_fitted, low_cls = 1.0, low_cls_error = 0.0;
@@ -123,16 +113,17 @@ void Get_ToyLimit(RooWorkspace* w, RooStats::ModelConfig* model, RooAbsData& dat
     double maximum = w->var("mu")->getMax();
     double next_mu = std::min(maximum, mu_fitted + scan_step);
     bool found = false;
+    bool valid = false;
 
     // find two points around CLs = 0.1 and narrow the interval
     for (int i = 0; i < 64; i++) {
+        *scan_index_ = i;
         *scan_mu_ = next_mu;
-        Get_ToyCLs(w, model, data, *scan_mu_, cls_toys, scan_cls_, scan_cls_error_, scan_fit_failures_, scan_status_);
-        scan_->Fill();
-        *inner_failures_ += *scan_fit_failures_;
+        Get_ToyCLs(w, model, data, *scan_mu_, cls_toys, toy_index, i, scan_, scan_cls_, scan_cls_error_);
 
-        // skip invalid CLs points
-        if (*scan_status_ == 0) {
+        // use the final CLs for the upper limit
+        valid = *scan_cls_ >= 0.0 && std::isfinite(*scan_cls_);
+        if (valid) {
             if (*scan_cls_ > alpha) {
                 low_mu = *scan_mu_;
                 low_cls = *scan_cls_;
@@ -148,19 +139,19 @@ void Get_ToyLimit(RooWorkspace* w, RooStats::ModelConfig* model, RooAbsData& dat
 
         if (!found) {
             if (next_mu >= maximum) {
-                *limit_status_ = (*scan_status_ == 0) ? 4 : 2;
+                *limit_status_ = valid ? 4 : 2;
                 return;
             }
             next_mu = std::min(maximum, mu_fitted + 2.0 * (next_mu - mu_fitted));
         }
         else {
             if (high_mu - low_mu <= MuAbsTolerance + MuRelTolerance * high_mu) break;
-            if (*scan_status_ == 0) next_mu = 0.5 * (low_mu + high_mu);
+            if (valid) next_mu = 0.5 * (low_mu + high_mu);
             else next_mu = 0.5 * (low_mu + next_mu);
         }
     }
     if (!found || high_mu - low_mu > MuAbsTolerance + MuRelTolerance * high_mu) {
-        *limit_status_ = (*scan_status_ == 0) ? 5 : 2;
+        *limit_status_ = valid ? 5 : 2;
         return;
     }
 
@@ -267,7 +258,7 @@ int main(int argc, char* argv[]) {
     TFile output(filename.c_str(), "RECREATE");
     if (output.IsZombie()) return 1;
 
-    int toy_index, fit_status, covQual, ul_status, covered, at_boundary, inner_failures;
+    int toy_index, fit_status, covQual, ul_status, covered, at_boundary;
     unsigned int seed;
     double mu_fitted, mu_error, edm, mu_up, mu_up_low, mu_up_high, mu_up_error, seconds;
     double counts[8];
@@ -287,19 +278,17 @@ int main(int argc, char* argv[]) {
     tree.Branch("mu_up_error", &mu_up_error);
     tree.Branch("ul_status", &ul_status);
     tree.Branch("covered", &covered);
-    tree.Branch("inner_failures", &inner_failures);
     tree.Branch("seconds", &seconds);
     tree.Branch("counts", counts, "counts[8]/D");
     double scan_mu, scan_cls, scan_cls_error;
-    int scan_fit_failures, scan_status;
+    int scan_index;
     TTree scan("scan", "CLs scan points for each toy");
     scan.Branch("toy_index", &toy_index);
     scan.Branch("mu_injected", &mu_injected);
+    scan.Branch("scan_index", &scan_index);
     scan.Branch("mu_test", &scan_mu);
     scan.Branch("cls", &scan_cls);
     scan.Branch("cls_error", &scan_cls_error);
-    scan.Branch("failures", &scan_fit_failures);
-    scan.Branch("status", &scan_status);
 
     // run toys
     for (toy_index = first_index; toy_index < first_index + n_toys; toy_index++) {
@@ -308,7 +297,6 @@ int main(int argc, char* argv[]) {
         mu_fitted = mu_error = edm = mu_up = mu_up_low = mu_up_high = mu_up_error = NAN;
         fit_status = covQual = covered = at_boundary = -1;
         ul_status = 1;
-        inner_failures = 0;
         seed = Get_ToySeed(argv[2], base_seed, mu_index, toy_index);
         RooRandom::randomGenerator()->SetSeed(seed);
 
@@ -336,8 +324,8 @@ int main(int argc, char* argv[]) {
         // upper limit
         if (fit_status == 0) {
             Get_ToyLimit(w, model, *data, mu_fitted, scan_step, cls_toys,
-                &scan, &scan_mu, &scan_cls, &scan_cls_error, &scan_fit_failures, &scan_status,
-                &mu_up, &mu_up_low, &mu_up_high, &mu_up_error, &ul_status, &inner_failures);
+                toy_index, &scan, &scan_index, &scan_mu, &scan_cls, &scan_cls_error,
+                &mu_up, &mu_up_low, &mu_up_high, &mu_up_error, &ul_status);
             if (ul_status == 0) covered = mu_up >= mu_injected;
         }
 
