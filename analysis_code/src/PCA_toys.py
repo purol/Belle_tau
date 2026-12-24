@@ -9,11 +9,18 @@ from sklearn.decomposition import PCA
 import argparse
 
 # Function to plot and save correlation matrices
-def save_correlation_matrix(corr_matrix, title, filename):
+def save_correlation_matrix(corr_matrix, filename):
+    labels = [r"$A_{1}$", r"$B_{1}$", r"$C_{1}$", r"$D_{1}$",
+              r"$A_{2}$", r"$B_{2}$", r"$C_{2}$", r"$D_{2}$"]
+
     plt.figure(figsize=(6, 5))
-    sns.heatmap(corr_matrix, annot=True, cmap='coolwarm', fmt=".2f", linewidths=0.5, vmin=-1.0, vmax=1.0)
-    plt.title(title)
-    plt.savefig(filename, dpi=300, bbox_inches='tight')  # Save as PNG
+    ax = sns.heatmap(corr_matrix, annot=True, cmap='viridis', fmt=".2f", linewidths=0.5, vmin=-1.0, vmax=1.0,
+                     xticklabels=labels, yticklabels=labels, annot_kws={"size": 14})
+    plt.xticks(rotation=0, fontsize=15)
+    plt.yticks(rotation=0, fontsize=15)
+    ax.collections[0].colorbar.ax.tick_params(labelsize=14)
+    plt.savefig(filename + ".png", dpi=300, bbox_inches='tight')  # Save as PNG
+    plt.savefig(filename + ".pdf", bbox_inches='tight')  # Save as PDF
     plt.close()  # Close the figure to free memory
 
 def covariance_to_correlation(cov_matrix):
@@ -68,14 +75,14 @@ Lambda_selected = np.diag(eigenvalues_selected)
 cov_after = eigenvectors_selected.T @ Lambda_selected @ eigenvectors_selected
 corr_after = covariance_to_correlation(cov_after)
 
-# Save correlation matrices as PNG
-save_correlation_matrix(corr_before, "Correlation Matrix Before PCA", args.output_file + "_corr_before_pca.png")
-save_correlation_matrix(corr_after, "Correlation Matrix After PCA", args.output_file + "_corr_after_pca.png")
+# Save correlation matrices as PNG and PDF
+save_correlation_matrix(corr_before, args.output_file + "_corr_before_pca")
+save_correlation_matrix(corr_after, args.output_file + "_corr_after_pca")
 
 # Print explained variance ratio
 print("Explained Variance Ratio:", pca.explained_variance_ratio_)
 
-print("Saved 'corr_before_pca.png' and 'corr_after_pca.png'")
+print("Saved correlation matrices as PNG and PDF")
 
 print(eigenvalues_selected)
 print(eigenvectors_selected)
