@@ -10,6 +10,7 @@
 #include <TTree.h>
 #include <TChain.h>
 #include <TROOT.h>
+#include <TH1.h>
 #include <TGraphErrors.h>
 #include <TGraphAsymmErrors.h>
 #include <TCanvas.h>
@@ -69,16 +70,27 @@ void Draw_ToyGraph(TGraphErrors& graph, const char* path, const char* filename, 
 	TCanvas c("c", "c", 696, 472);
 	graph.SetMarkerStyle(20);
 	graph.SetLineWidth(2);
-	TText message;
-	if (graph.GetN() > 0) graph.Draw("AP");
-	else {
-		c.DrawFrame(0.0, 0.0, mu_max, 1.05, graph.GetTitle());
-		message.DrawTextNDC(0.25, 0.5, "No successful calculations");
+	bool coverage = std::string(filename) == "coverage_valid";
+	TH1* frame;
+	if (graph.GetN() > 0) {
+		graph.Draw("AP");
+		frame = graph.GetHistogram();
 	}
+	else frame = c.DrawFrame(0.0, 0.0, mu_max, 1.05, graph.GetTitle());
+	if (coverage) {
+		c.SetLeftMargin(0.13); c.SetBottomMargin(0.15); c.SetRightMargin(0.05); c.SetTopMargin(0.05);
+		frame->GetXaxis()->SetLimits(-0.05 * mu_max, 1.05 * mu_max);
+		frame->GetXaxis()->SetTitle("#mu_{inj}"); frame->GetYaxis()->SetTitle("Coverage");
+		frame->GetXaxis()->SetLabelSize(0.05); frame->GetXaxis()->SetTitleSize(0.065); frame->GetXaxis()->SetTitleOffset(0.95);
+		frame->GetYaxis()->SetLabelSize(0.05); frame->GetYaxis()->SetTitleSize(0.055); frame->GetYaxis()->SetTitleOffset(1.0);
+	}
+	TText message;
+	if (graph.GetN() == 0) message.DrawTextNDC(0.25, 0.5, "No successful calculations");
 	TLine line(0.0, reference, mu_max, reference);
 	line.SetLineStyle(2);
 	line.Draw();
 	c.SaveAs((std::string(path) + "/" + filename + ".png").c_str());
+	if (coverage) c.Print((std::string(path) + "/" + filename + ".pdf").c_str(), "pdf Portrait");
 	graph.Write();
 }
 
@@ -174,7 +186,7 @@ int main(int argc, char* argv[]) {
 	TGraphAsymmErrors band1, band2, coverage_bounds;
 	mean_graph.SetNameTitle("fitted_mu_mean", "Successful fits;Injected #mu;Mean fitted #mu");
 	bias_graph.SetNameTitle("fitted_mu_bias", "Successful fits;Injected #mu;Mean fitted #mu - injected #mu");
-	coverage_graph.SetNameTitle("coverage_valid", "Coverage among successful UL calculations;Injected #mu;Coverage");
+	coverage_graph.SetNameTitle("coverage_valid", "");
 	coverage_bounds.SetNameTitle("coverage_bounds", "Coverage bounds including failed UL calculations;Injected #mu;Coverage");
 	fit_failure_graph.SetNameTitle("fit_failure", "Fit failure fraction;Injected #mu;Fraction");
 	ul_failure_graph.SetNameTitle("ul_failure", "Upper limit failure fraction;Injected #mu;Fraction");
