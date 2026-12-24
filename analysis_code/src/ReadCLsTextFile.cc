@@ -117,8 +117,7 @@ TMultiGraph* ExpectedGraph(std::vector<double> mu_values, std::vector<double> Ex
     }
 
     TString name = "CLs" + TString("_expected");
-    TString title = TString("CLs scan");
-    TMultiGraph* graph = new TMultiGraph(name, title);
+    TMultiGraph* graph = new TMultiGraph(name, "");
 
     // set the graphics options and add in multi graph
     // orderof adding is drawing order
@@ -131,7 +130,7 @@ TMultiGraph* ExpectedGraph(std::vector<double> mu_values, std::vector<double> Ex
         graph->Add(g1, "3");
     }
     g0->SetLineStyle(2);
-    g0->SetLineWidth(2);
+    g0->SetLineWidth(3);
     graph->Add(g0, "L");
 
     return graph;
@@ -201,14 +200,14 @@ void DrawPlots(const char* path, TGraphErrors* GraphObservedCLs, TGraphErrors* G
 }
 
 void DrawExpectedPlots(const char* path, TMultiGraph* GraphExpectedCLs, double conf = 0.9) {
-    TCanvas* c = new TCanvas("c", "c", 696, 472);
+    TCanvas* c = new TCanvas("c", "c", 1000, 700);
+    c->SetLeftMargin(0.13); c->SetBottomMargin(0.14); c->SetRightMargin(0.05); c->SetTopMargin(0.10);
 
     // draw Expected
     GraphExpectedCLs->Draw("APL");
 
     // set gplot for ui
     TMultiGraph* gplot = GraphExpectedCLs;
-    gplot->GetHistogram()->SetTitle("CLs scan");
 
     // draw line for conf level
     if (gplot) {
@@ -218,17 +217,21 @@ void DrawExpectedPlots(const char* path, TMultiGraph* GraphExpectedCLs, double c
         gplot->GetXaxis()->SetLimits(0.0, x2);
         TLine* line = new TLine(0.0, alpha, x2, alpha);
         line->SetLineColor(kRed);
+        line->SetLineWidth(2);
         line->Draw();
         // put axis labels
         gplot->GetXaxis()->SetTitle("#mu");
-        gplot->GetYaxis()->SetTitle("p value");
+        gplot->GetYaxis()->SetTitle("CL_{s}");
+        gplot->GetXaxis()->SetLabelSize(0.043); gplot->GetXaxis()->SetTitleSize(0.05); gplot->GetXaxis()->SetTitleOffset(0.95);
+        gplot->GetYaxis()->SetLabelSize(0.043); gplot->GetYaxis()->SetTitleSize(0.05); gplot->GetYaxis()->SetTitleOffset(1.0);
     }
 
     // draw legend
     double y0 = 0.7;
     double verticalSize = 0.2;
     double y1 = y0 + verticalSize;
-    TLegend* l = new TLegend(0.6, y0, 0.9, y1);
+    TLegend* l = new TLegend(0.55, y0, 0.95, y1);
+    l->SetTextSize(0.04);
     // loop in reverse order (opposite to drawing one)
     int ngraphs = GraphExpectedCLs->GetListOfGraphs()->GetSize();
     for (int i = ngraphs - 1; i >= 0; --i) {
@@ -243,6 +246,7 @@ void DrawExpectedPlots(const char* path, TMultiGraph* GraphExpectedCLs, double c
     if (gPad) gPad->RedrawAxis();
 
     c->SaveAs((std::string(path) + "/CLs_expected.png").c_str());
+    c->Print((std::string(path) + "/CLs_expected.pdf").c_str(), "pdf Portrait");
 
     delete c;
 }
