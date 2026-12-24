@@ -115,7 +115,7 @@ std::unique_ptr<RooDataSet> Generate_MC_toy(RooWorkspace* w, RooStats::ModelConf
     row.add(weight);
     std::unique_ptr<RooDataSet> data(new RooDataSet("toyData", "toyData", row, RooFit::WeightVar(weight)));
     for (int i = 0; i < 8; i++) {
-        // generate each bin from its MC expectation
+        // generate each bin from its expectation
         counts[i] = RooRandom::randomGenerator()->PoissonD(expected[i]);
         observable->setVal(observable->getBinning().binCenter(i));
         data->add(row, counts[i]);
@@ -134,10 +134,11 @@ int main(int argc, char* argv[]) {
     * argv[7]: number of CLs toys per hypothesis
     * argv[8]: random seed
     * argv[9]: injected mu step
+    * argv[10]: background expectation (MC or ABCD)
     */
 
-    if (argc != 10) {
-        printf("9 arguments are required.\n");
+    if (argc != 11) {
+        printf("10 arguments are required.\n");
         return 1;
     }
 
@@ -147,6 +148,8 @@ int main(int argc, char* argv[]) {
     int cls_toys = std::stoi(argv[7]);
     unsigned int base_seed = std::stoul(argv[8]);
     double injection_step = std::stod(argv[9]);
+    std::string bkg_type = argv[10];
+    if (bkg_type != "MC" && bkg_type != "ABCD") return 1;
     if (injection_step <= 0.0 || cls_toys < 1) return 1;
     int mu_index = (int)std::lround(mu_injected / injection_step);
 
@@ -180,9 +183,24 @@ int main(int argc, char* argv[]) {
     if (!background || !signal) return 1;
     if (background->GetNbinsX() != 8 || signal->GetNbinsX() != 8) return 1;
 
+    // get background expectation
+    double bkg_expected[8];
+    for (int i = 0; i < 8; i++) bkg_expected[i] = background->GetBinContent(i + 1);
+
+    // assume ABCD independence
+    if (bkg_type == "ABCD") {
+        for (int i = 1; i <= 2; i++) {
+            double N_B = bkg_expected[4 * (i - 1) + 1];
+            double N_C = bkg_expected[4 * (i - 1) + 2];
+            double N_D = bkg_expected[4 * (i - 1) + 3];
+            if (N_D <= 0.0) return 1;
+            bkg_expected[4 * (i - 1)] = N_B * N_C / N_D;
+        }
+    }
+
     double expected[8];
     for (int i = 0; i < 8; i++) {
-        expected[i] = background->GetBinContent(i + 1) + mu_injected * signal->GetBinContent(i + 1);
+        expected[i] = bkg_expected[i] + mu_injected * signal->GetBinContent(i + 1);
         if (expected[i] < 0.0 || !std::isfinite(expected[i])) return 1;
     }
 

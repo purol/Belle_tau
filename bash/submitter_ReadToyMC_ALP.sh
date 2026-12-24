@@ -11,6 +11,7 @@ get_params() {
 submit_code() {
   local Code=$1 # ex. ./bin/Analysis_main
   local VerName=$2 # ex. Alice
+  local OutputPath=$3 # ex. ToyMC
 
   local NToys=${ToyMC_NToys:-10000} # number of toys per injected mu
 
@@ -31,10 +32,10 @@ submit_code() {
 
     bsub -q s \
     -J READTOY \
-    -o "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/ToyMC.log" \
+    -o "./${VerName}/${Analysis_VerName}/${OutputPath}_${mass}_${life}_${A}_${B}/ToyMC.log" \
     ${Code} \
-    "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/out" \
-    "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}" \
+    "./${VerName}/${Analysis_VerName}/${OutputPath}_${mass}_${life}_${A}_${B}/out" \
+    "./${VerName}/${Analysis_VerName}/${OutputPath}_${mass}_${life}_${A}_${B}" \
     ${NToys} \
     ${InjectionStep}
 
@@ -43,4 +44,5 @@ submit_code() {
 
 
 code="${Belle_tau_DIR}/analysis_code/bin/ReadToyMC"
-submit_code ${code} ${Analysis_Name}
+submit_code ${code} ${Analysis_Name} ToyMC
+submit_code ${code} ${Analysis_Name} ToyMC_ABCD

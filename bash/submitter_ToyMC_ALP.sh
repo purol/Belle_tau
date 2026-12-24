@@ -11,6 +11,8 @@ get_params() {
 submit_ToyMC() {
   local Code=$1 # ex. ./bin/Analysis_main
   local VerName=$2 # ex. Alice
+  local OutputPath=$3 # ex. ToyMC
+  local BkgType=$4 # MC or ABCD
 
   local NToys=${ToyMC_NToys:-10000} # number of toys per injected mu
   local ToysPerJob=${ToyMC_ToysPerJob:-10} # number of toys in one batch job
@@ -34,8 +36,8 @@ submit_ToyMC() {
     local MuMax
     MuMax=$(awk -v step="$InjectionStep" 'BEGIN { print 10 * step }')
 
-    mkdir -p "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/out"
-    mkdir -p "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/log"
+    mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}_${mass}_${life}_${A}_${B}/out"
+    mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}_${mass}_${life}_${A}_${B}/log"
 
     for mu in $(seq 0 ${InjectionStep} ${MuMax})
     do
@@ -46,17 +48,18 @@ submit_ToyMC() {
         fi
         bsub -q s \
         -J TAUTOY \
-        -o "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/log/${mu}_${index}.log" \
+        -o "./${VerName}/${Analysis_VerName}/${OutputPath}_${mass}_${life}_${A}_${B}/log/${mu}_${index}.log" \
         ${Code} \
         "./${VerName}/${Analysis_VerName}" \
         "workspace_${mass}_${life}_${A}_${B}.root" \
-        "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/out" \
+        "./${VerName}/${Analysis_VerName}/${OutputPath}_${mass}_${life}_${A}_${B}/out" \
         ${mu} \
         ${index} \
         ${Count} \
         ${CLsToys} \
         ${Seed} \
-        ${InjectionStep}
+        ${InjectionStep} \
+        ${BkgType}
       done
     done
 
@@ -66,4 +69,5 @@ submit_ToyMC() {
 
 
 code="${Belle_tau_DIR}/analysis_code/bin/Run_ToyMC"
-submit_ToyMC ${code} ${Analysis_Name}
+submit_ToyMC ${code} ${Analysis_Name} ToyMC MC
+submit_ToyMC ${code} ${Analysis_Name} ToyMC_ABCD ABCD

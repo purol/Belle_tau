@@ -43,7 +43,7 @@ Once the Ntuples are prepared, the `one_touch.sh` script automates the entire do
 `bash/one_touch_MC16rd_final.sh` and `bash/one_touch_MC16rd_final_ALP.sh` run a toy study after workspace creation. The study uses `bsub -q s` submission, job waiting and log checking. ALP studies run independently for every `(mass, life, A, B)` workspace.
 
 - Injected signal strength: 11 points from zero. MC16rd uses step `0.5` (0--5). ALP lifetimes `0.1/1`, `10`, `100`, `250`, `500`, `1000` use steps `0.3`, `0.4`, `0.6`, `1`, `2`, `4` respectively (maxima 3, 4, 6, 10, 20, 40).
-- Outer toys: `ToyMC_NToys=100` per injected strength in one_touch (standalone submitter default: 10000).
+- Outer toys: `ToyMC_NToys=100` per injected strength and background model in one_touch (standalone submitter default: 10000).
 - Batch size: `ToyMC_ToysPerJob=10`; adjust after timing representative workspaces against the queue time limit.
 - Inner CLs toys: `ToyMC_CLsToys=1000` per hypothesis at the injected strength in one_touch (standalone submitter default: 10000).
 - Base seed: `ToyMC_Seed=12345`; the workspace name, injection-point index and absolute toy index determine each nonzero toy seed independently of batch size.
@@ -58,20 +58,22 @@ The standalone executables use positional arguments:
 
 ```bash
 # input path, workspace file, output path, injected mu, first toy index,
-# toys in this job, CLs toys per hypothesis, base seed, injected mu step
-./analysis_code/bin/Run_ToyMC ./Yuugi/v000 workspace.root ./Yuugi/v000/ToyMC/out 1.5 0 10 1000 12345 0.5
+# toys in this job, CLs toys per hypothesis, base seed, injected mu step, background model
+./analysis_code/bin/Run_ToyMC ./Yuugi/v000 workspace.root ./Yuugi/v000/ToyMC/out 1.5 0 10 1000 12345 0.5 MC
+./analysis_code/bin/Run_ToyMC ./Yuugi/v000 workspace.root ./Yuugi/v000/ToyMC_ABCD/out 1.5 0 10 1000 12345 0.5 ABCD
 
 # ToyMC root path, output path, expected toys per injected mu, injected mu step
 ./analysis_code/bin/ReadToyMC ./Yuugi/v000/ToyMC/out ./Yuugi/v000/ToyMC 100 0.5
+./analysis_code/bin/ReadToyMC ./Yuugi/v000/ToyMC_ABCD/out ./Yuugi/v000/ToyMC_ABCD 100 0.5
 ```
 
-Generation uses the eight bin contents of `bkg_MC_th1d` and `signal_MC_th1d` directly: each count is an independent `Poisson(background_MC + injected_mu * signal_MC)` draw, including signal in the control regions. There is no preliminary fit to `obsData` and no adjustment of the MC background to enforce the ABCD relation. MC nonclosure is therefore preserved. `workspace.root` uses `histogram_output.root` from the same input directory, and `workspace_<mass>_<life>_<A>_<B>.root` uses the matching `histogram_output_<mass>_<life>_<A>_<B>.root`. Missing histograms, incompatible binning, and negative or nonfinite expectations are errors; zero-expectation bins generate zero events.
+The submitters run both background models for each workspace. `MC` uses all eight bins of `bkg_MC_th1d` directly. `ABCD` replaces only the background in each A bin with `B * C / D` from the corresponding MC bins. Both D bins must be positive for this calculation. Both studies add the injected signal from `signal_MC_th1d` in all eight bins before drawing independent Poisson counts. Corresponding toys start from the same seed. `workspace.root` uses `histogram_output.root` from the same input directory, and `workspace_<mass>_<life>_<A>_<B>.root` uses the matching `histogram_output_<mass>_<life>_<A>_<B>.root`. Missing histograms, incompatible binning, and negative or nonfinite expectations are errors; zero-expectation bins generate zero events.
 
-Systematic truth remains at the workspace nominal values. Global observables fluctuate for each toy; nuisances are profiled in the fits. The ABCD workspace is used for fitting and the internal CLs hypothesis toys, not for generating the outer study's event counts. Coverage thus tests the ABCD analysis against the specified MC background, including any nonclosure.
+Systematic truth remains at the workspace nominal values. Global observables fluctuate for each toy; nuisances are profiled in the fits. The ABCD workspace is used for fitting and the internal CLs hypothesis toys, not for generating the outer study's event counts. Comparing the two studies tests the effect of MC nonclosure on fit bias and coverage.
 
 For each successful fit, `Run_ToyMC` evaluates CLs once at the injected signal strength using the same one-sided `ABCDProfileLikelihoodTestStat` as `Run_CLs`. The toy covers the injected value if `CLs >= 0.10`. This tests the 90% CL exclusion decision directly. Fluctuations in a finite CLs scan can give a different decision when interpolating an upper limit. The separate `Run_CLs` scan is unchanged.
 
-Outputs are written under `ToyMC/` or `ToyMC_<mass>_<life>_<A>_<B>/`:
+Prompt results go to `ToyMC/` and `ToyMC_ABCD/`. ALP results go to `ToyMC_<mass>_<life>_<A>_<B>/` and `ToyMC_ABCD_<mass>_<life>_<A>_<B>/`. Each directory contains the following outputs.
 
 - `out/ToyMC_<mu>_<first_index>.root`: the `toys` tree contains counts, seeds, fit results, `cls`, `cls_error`, `cls_status` and `covered`. Each available RooStats result is saved as `result_mu_<toy_index>_0`.
 - `ToyMC.root` and `ToyMC.txt`: merged results, fitted mean and its standard error, bias, coverage and failure fractions.
