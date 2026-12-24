@@ -77,7 +77,7 @@ Outputs are written under `ToyMC/` or `ToyMC_<mass>_<life>_<A>_<B>/`:
 
 - `out/ToyMC_<mu>_<first_index>.root`: toy fits, ULs, statuses, seeds and scan points.
 - `ToyMC.root` and `ToyMC.txt`: merged results, fitted mean and its standard error, bias, UL median and central 68%/95% intervals, coverage and failure fractions.
-- `fitted_mu_mean.png`, `fitted_mu_bias.png`, `upper_limit.png`, `coverage_valid.png`, `coverage_bounds.png`, `fit_failure.png` and `ul_failure.png`.
+- `coverage_valid.png`, `coverage_bounds.png`, `fit_failure.png` and `ul_failure.png`.
 
 `ul_status` is 0 on success, 1 for fit failure, 2 for an unresolved scan due to invalid CLs, 4 for no crossing before the POI maximum and 5 for nonconvergence. Only older results use status 3. Failed calculations remain in the output. `coverage` is reported only when every toy at that injection has a valid UL. Otherwise it is NaN, `coverage_valid` describes the successful subset, and `coverage_low/high` bound the full-ensemble coverage by treating unresolved toys as all excluded/all covered. These bounds describe missing results, not a statistical confidence interval. `ambiguous` counts valid limits whose final numerical bracket contains the injected strength. The nonnegative POI boundary can produce a positive fitted mean at zero injection.
 

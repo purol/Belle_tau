@@ -15,7 +15,6 @@
 #include <TCanvas.h>
 #include <TLine.h>
 #include <TText.h>
-#include <TLegend.h>
 #include <TMath.h>
 
 bool ReadToyResults(TChain* toys, int expected, double injection_step,
@@ -66,7 +65,7 @@ bool ReadToyResults(TChain* toys, int expected, double injection_step,
 	return true;
 }
 
-void Draw_ToyGraph(TGraphErrors& graph, const char* path, const char* filename, double mu_max, bool diagonal = false, double reference = 0.0) {
+void Draw_ToyGraph(TGraphErrors& graph, const char* path, const char* filename, double mu_max, double reference = 0.0) {
 	TCanvas c("c", "c", 696, 472);
 	graph.SetMarkerStyle(20);
 	graph.SetLineWidth(2);
@@ -76,7 +75,7 @@ void Draw_ToyGraph(TGraphErrors& graph, const char* path, const char* filename, 
 		c.DrawFrame(0.0, 0.0, mu_max, 1.05, graph.GetTitle());
 		message.DrawTextNDC(0.25, 0.5, "No successful calculations");
 	}
-	TLine line(0.0, reference, mu_max, diagonal ? mu_max : reference);
+	TLine line(0.0, reference, mu_max, reference);
 	line.SetLineStyle(2);
 	line.Draw();
 	c.SaveAs((std::string(path) + "/" + filename + ".png").c_str());
@@ -86,32 +85,20 @@ void Draw_ToyGraph(TGraphErrors& graph, const char* path, const char* filename, 
 void DrawPlots(const char* path, double mu_max, TGraphErrors& mean_graph, TGraphErrors& bias_graph,
 	TGraphErrors& coverage_graph, TGraphErrors& fit_failure_graph, TGraphErrors& ul_failure_graph,
 	TGraphAsymmErrors& band1, TGraphAsymmErrors& band2, TGraphAsymmErrors& coverage_bounds) {
-	Draw_ToyGraph(mean_graph, path, "fitted_mu_mean", mu_max, true);
-	Draw_ToyGraph(bias_graph, path, "fitted_mu_bias", mu_max);
+	mean_graph.SetMarkerStyle(20);
+	mean_graph.SetLineWidth(2);
+	mean_graph.Write();
+	bias_graph.SetMarkerStyle(20);
+	bias_graph.SetLineWidth(2);
+	bias_graph.Write();
 	coverage_graph.SetMinimum(0.0);
 	coverage_graph.SetMaximum(1.05);
-	Draw_ToyGraph(coverage_graph, path, "coverage_valid", mu_max, false, 0.9);
+	Draw_ToyGraph(coverage_graph, path, "coverage_valid", mu_max, 0.9);
 	Draw_ToyGraph(fit_failure_graph, path, "fit_failure", mu_max);
 	Draw_ToyGraph(ul_failure_graph, path, "ul_failure", mu_max);
 	TCanvas c("bands", "bands", 696, 472);
 	band2.SetFillColor(kYellow);
 	band1.SetFillColor(kGreen + 1);
-	TText message;
-	if (band2.GetN() > 0) {
-		band2.Draw("A3");
-		band1.Draw("3 SAME");
-		band1.Draw("LX SAME");
-	}
-	else {
-		c.DrawFrame(0.0, 0.0, mu_max, 1.0, band2.GetTitle());
-		message.DrawTextNDC(0.25, 0.5, "No successful upper limits");
-	}
-	TLegend legend(0.15, 0.7, 0.45, 0.88);
-	legend.AddEntry(&band1, "Median and 68% interval", "lf");
-	legend.AddEntry(&band2, "95% interval", "f");
-	legend.Draw();
-	c.SaveAs((std::string(path) + "/upper_limit.png").c_str());
-	c.Clear();
 	coverage_bounds.SetMinimum(0.0);
 	coverage_bounds.SetMaximum(1.05);
 	coverage_bounds.SetMarkerStyle(20);
