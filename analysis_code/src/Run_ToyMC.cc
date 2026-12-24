@@ -3,7 +3,6 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
-#include <algorithm>
 #include <cstdint>
 
 #include <TFile.h>
@@ -26,9 +25,7 @@
 
 #include "ABCD_fit.h"
 
-# define ConfidenceLevel 0.90
-# define MuAbsTolerance 0.0025
-# define MuRelTolerance 0.005
+# define CLsCut 0.10
 
 void Fit_Toy(RooWorkspace* w, RooStats::ModelConfig* model, RooAbsData& data, int* fit_status_, int* covariance_quality_, double* fitted_mu_, double* fitted_mu_error_, double* fit_edm_) {
     RooArgSet saved_parameters;
@@ -62,7 +59,7 @@ void Fit_Toy(RooWorkspace* w, RooStats::ModelConfig* model, RooAbsData& data, in
 
 
 void Get_ToyCLs(RooWorkspace* w, RooStats::ModelConfig* sbModel, RooAbsData& data, double mu, int ntoys,
-    int toy_index, int scan_index, TTree* scan_, double* cls_, double* cls_error_) {
+    int toy_index, TFile* output_, double* cls_, double* cls_error_) {
     w->loadSnapshot("ToyMC_start");
     std::unique_ptr<RooStats::ModelConfig> bModel((RooStats::ModelConfig*)sbModel->Clone("BonlyModel"));
     RooRealVar* poi = (RooRealVar*)bModel->GetParametersOfInterest()->first();
@@ -90,8 +87,8 @@ void Get_ToyCLs(RooWorkspace* w, RooStats::ModelConfig* sbModel, RooAbsData& dat
     RooStats::HypoTestInverterResult* result = inverter.GetInterval();
 
     // save the full result before reading CLs
-    scan_->GetDirectory()->cd();
-    if (result) result->Write(Form("result_mu_%d_%d", toy_index, scan_index));
+    output_->cd();
+    if (result) result->Write(Form("result_mu_%d_0", toy_index));
 
     *cls_ = NAN;
     *cls_error_ = NAN;
@@ -99,69 +96,7 @@ void Get_ToyCLs(RooWorkspace* w, RooStats::ModelConfig* sbModel, RooAbsData& dat
         *cls_ = result->GetYValue(0);
         *cls_error_ = result->GetYError(0);
     }
-    scan_->Fill();
     delete result;
-}
-
-void Get_ToyLimit(RooWorkspace* w, RooStats::ModelConfig* model, RooAbsData& data, double mu_fitted, double scan_step, int cls_toys,
-    int toy_index, TTree* scan_, int* scan_index_, double* scan_mu_, double* scan_cls_, double* scan_cls_error_,
-    double* upper_limit_, double* upper_limit_low_, double* upper_limit_high_, double* upper_limit_error_, int* limit_status_) {
-    // status: 0 success, 1 fit failure, 2 invalid CLs, 4 no crossing, 5 scan did not converge
-    double alpha = 1.0 - ConfidenceLevel;
-    double low_mu = mu_fitted, low_cls = 1.0, low_cls_error = 0.0;
-    double high_mu = 0.0, high_cls = 0.0, high_cls_error = 0.0;
-    double maximum = w->var("mu")->getMax();
-    double next_mu = std::min(maximum, mu_fitted + scan_step);
-    bool found = false;
-    bool valid = false;
-
-    // find two points around CLs = 0.1 and narrow the interval
-    for (int i = 0; i < 64; i++) {
-        *scan_index_ = i;
-        *scan_mu_ = next_mu;
-        Get_ToyCLs(w, model, data, *scan_mu_, cls_toys, toy_index, i, scan_, scan_cls_, scan_cls_error_);
-
-        // use the final CLs for the upper limit
-        valid = *scan_cls_ >= 0.0 && std::isfinite(*scan_cls_);
-        if (valid) {
-            if (*scan_cls_ > alpha) {
-                low_mu = *scan_mu_;
-                low_cls = *scan_cls_;
-                low_cls_error = *scan_cls_error_;
-            }
-            else {
-                high_mu = *scan_mu_;
-                high_cls = *scan_cls_;
-                high_cls_error = *scan_cls_error_;
-                found = true;
-            }
-        }
-
-        if (!found) {
-            if (next_mu >= maximum) {
-                *limit_status_ = valid ? 4 : 2;
-                return;
-            }
-            next_mu = std::min(maximum, mu_fitted + 2.0 * (next_mu - mu_fitted));
-        }
-        else {
-            if (high_mu - low_mu <= MuAbsTolerance + MuRelTolerance * high_mu) break;
-            if (valid) next_mu = 0.5 * (low_mu + high_mu);
-            else next_mu = 0.5 * (low_mu + next_mu);
-        }
-    }
-    if (!found || high_mu - low_mu > MuAbsTolerance + MuRelTolerance * high_mu) {
-        *limit_status_ = valid ? 5 : 2;
-        return;
-    }
-
-    // get upper limit
-    double fraction = (low_cls - alpha) / (low_cls - high_cls);
-    *upper_limit_low_ = low_mu;
-    *upper_limit_high_ = high_mu;
-    *upper_limit_ = low_mu + fraction * (high_mu - low_mu);
-    *upper_limit_error_ = (high_mu - low_mu) * std::hypot((1.0 - fraction) * low_cls_error, fraction * high_cls_error) / (low_cls - high_cls);
-    *limit_status_ = 0;
 }
 
 unsigned int Get_ToySeed(const std::string& workspace, unsigned int seed, int mu_index, int toy_index) {
@@ -197,19 +132,22 @@ int main(int argc, char* argv[]) {
     * argv[5]: first toy index
     * argv[6]: number of toys in this job
     * argv[7]: number of CLs toys per hypothesis
-    * argv[8]: initial upper limit scan step
-    * argv[9]: random seed
-    * argv[10]: injected mu step
+    * argv[8]: random seed
+    * argv[9]: injected mu step
     */
+
+    if (argc != 10) {
+        printf("9 arguments are required.\n");
+        return 1;
+    }
 
     double mu_injected = std::stod(argv[4]);
     int first_index = std::stoi(argv[5]);
     int n_toys = std::stoi(argv[6]);
     int cls_toys = std::stoi(argv[7]);
-    double scan_step = std::stod(argv[8]);
-    unsigned int base_seed = std::stoul(argv[9]);
-    double injection_step = std::stod(argv[10]);
-    if (injection_step <= 0.0 || scan_step <= 0.0 || cls_toys < 1) return 1;
+    unsigned int base_seed = std::stoul(argv[8]);
+    double injection_step = std::stod(argv[9]);
+    if (injection_step <= 0.0 || cls_toys < 1) return 1;
     int mu_index = (int)std::lround(mu_injected / injection_step);
 
     // reserve 10000 seeds per injected mu
@@ -258,11 +196,11 @@ int main(int argc, char* argv[]) {
     TFile output(filename.c_str(), "RECREATE");
     if (output.IsZombie()) return 1;
 
-    int toy_index, fit_status, covQual, ul_status, covered, at_boundary;
+    int toy_index, fit_status, covQual, cls_status, covered, at_boundary;
     unsigned int seed;
-    double mu_fitted, mu_error, edm, mu_up, mu_up_low, mu_up_high, mu_up_error, seconds;
+    double mu_fitted, mu_error, edm, cls, cls_error, seconds;
     double counts[8];
-    TTree tree("toys", "Toy MC fit and upper limit results");
+    TTree tree("toys", "Toy MC fit and coverage results");
     tree.Branch("mu_injected", &mu_injected);
     tree.Branch("toy_index", &toy_index);
     tree.Branch("seed", &seed);
@@ -272,31 +210,21 @@ int main(int argc, char* argv[]) {
     tree.Branch("covQual", &covQual);
     tree.Branch("edm", &edm);
     tree.Branch("at_boundary", &at_boundary);
-    tree.Branch("mu_up", &mu_up);
-    tree.Branch("mu_up_low", &mu_up_low);
-    tree.Branch("mu_up_high", &mu_up_high);
-    tree.Branch("mu_up_error", &mu_up_error);
-    tree.Branch("ul_status", &ul_status);
+    tree.Branch("cls", &cls);
+    tree.Branch("cls_error", &cls_error);
+    // status: 0 success, 1 fit failure, 2 invalid CLs
+    tree.Branch("cls_status", &cls_status);
     tree.Branch("covered", &covered);
     tree.Branch("seconds", &seconds);
     tree.Branch("counts", counts, "counts[8]/D");
-    double scan_mu, scan_cls, scan_cls_error;
-    int scan_index;
-    TTree scan("scan", "CLs scan points for each toy");
-    scan.Branch("toy_index", &toy_index);
-    scan.Branch("mu_injected", &mu_injected);
-    scan.Branch("scan_index", &scan_index);
-    scan.Branch("mu_test", &scan_mu);
-    scan.Branch("cls", &scan_cls);
-    scan.Branch("cls_error", &scan_cls_error);
 
     // run toys
     for (toy_index = first_index; toy_index < first_index + n_toys; toy_index++) {
         TStopwatch sw;
         sw.Start();
-        mu_fitted = mu_error = edm = mu_up = mu_up_low = mu_up_high = mu_up_error = NAN;
+        mu_fitted = mu_error = edm = cls = cls_error = NAN;
         fit_status = covQual = covered = at_boundary = -1;
-        ul_status = 1;
+        cls_status = 1;
         seed = Get_ToySeed(argv[2], base_seed, mu_index, toy_index);
         RooRandom::randomGenerator()->SetSeed(seed);
 
@@ -321,12 +249,14 @@ int main(int argc, char* argv[]) {
         Fit_Toy(w, model, *data, &fit_status, &covQual, &mu_fitted, &mu_error, &edm);
         at_boundary = (mu_fitted <= poi->getMin() + 1e-6 || mu_fitted >= poi->getMax() - 1e-6);
 
-        // upper limit
+        // test the injected mu
         if (fit_status == 0) {
-            Get_ToyLimit(w, model, *data, mu_fitted, scan_step, cls_toys,
-                toy_index, &scan, &scan_index, &scan_mu, &scan_cls, &scan_cls_error,
-                &mu_up, &mu_up_low, &mu_up_high, &mu_up_error, &ul_status);
-            if (ul_status == 0) covered = mu_up >= mu_injected;
+            Get_ToyCLs(w, model, *data, mu_injected, cls_toys, toy_index, &output, &cls, &cls_error);
+            if (std::isfinite(cls) && cls >= 0.0) {
+                cls_status = 0;
+                covered = cls >= CLsCut;
+            }
+            else cls_status = 2;
         }
 
         // save result
@@ -335,13 +265,11 @@ int main(int argc, char* argv[]) {
         output.cd();
         tree.Fill();
         tree.AutoSave("SaveSelf");
-        scan.AutoSave("SaveSelf");
-        printf("injected mu: %lf, toy: %d, fitted mu: %lf, upper limit: %lf, fit status: %d, UL status: %d, consumed time: %lf (s)\n", mu_injected, toy_index, mu_fitted, mu_up, fit_status, ul_status, seconds);
+        printf("injected mu: %lf, toy: %d, fitted mu: %lf, CLs: %lf, fit status: %d, CLs status: %d, covered: %d, consumed time: %lf (s)\n", mu_injected, toy_index, mu_fitted, cls, fit_status, cls_status, covered, seconds);
         fflush(stdout);
     }
     output.cd();
     tree.Write("", TObject::kOverwrite);
-    scan.Write("", TObject::kOverwrite);
     output.Flush();
     if (output.TestBit(TFile::kWriteError)) return 1;
 

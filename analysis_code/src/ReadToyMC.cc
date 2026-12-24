@@ -19,22 +19,25 @@
 #include <TMath.h>
 
 bool ReadToyResults(TChain* toys, int expected, double injection_step,
-	std::vector<double>* fitted_mu_, std::vector<double>* upper_limits_,
-	int* covered_, int* boundaries_, int* ambiguous_) {
+	std::vector<double>* fitted_mu_, int* limits_, int* covered_, int* boundaries_) {
 	std::set<int> indices[11];
-	double injected, fitted, upper, low, high;
-	int index, fit_status, ul_status, at_boundary;
+	double injected, fitted;
+	int index, fit_status, cls_status, covered, at_boundary;
 	toys->SetBranchAddress("mu_injected", &injected);
 	toys->SetBranchAddress("toy_index", &index);
 	toys->SetBranchAddress("mu_fitted", &fitted);
 	toys->SetBranchAddress("fit_status", &fit_status);
-	toys->SetBranchAddress("mu_up", &upper);
-	toys->SetBranchAddress("mu_up_low", &low);
-	toys->SetBranchAddress("mu_up_high", &high);
-	toys->SetBranchAddress("ul_status", &ul_status);
+	toys->SetBranchAddress("cls_status", &cls_status);
+	toys->SetBranchAddress("covered", &covered);
 	toys->SetBranchAddress("at_boundary", &at_boundary);
 	for (Long64_t i = 0; i < toys->GetEntries(); i++) {
+		cls_status = -1;
+		covered = -1;
 		if (toys->GetEntry(i) <= 0) return false;
+		if (cls_status < 0) {
+			printf("[ERROR] missing single-point CLs result\n");
+			return false;
+		}
 		if (!std::isfinite(injected) || injected < 0.0 || injected > 10.0 * injection_step) return false;
 		if (index < 0 || index >= expected) return false;
 
@@ -51,10 +54,10 @@ bool ReadToyResults(TChain* toys, int expected, double injection_step,
 			fitted_mu_[mu_index].push_back(fitted);
 			if (at_boundary == 1) boundaries_[mu_index]++;
 		}
-		if (fit_status == 0 && ul_status == 0 && std::isfinite(upper)) {
-			if (upper >= injected) covered_[mu_index]++;
-			if (low < injected && injected <= high) ambiguous_[mu_index]++;
-			upper_limits_[mu_index].push_back(upper);
+		if (fit_status == 0 && cls_status == 0) {
+			if (covered != 0 && covered != 1) return false;
+			limits_[mu_index]++;
+			covered_[mu_index] += covered;
 		}
 	}
 	for (int i = 0; i < 11; i++) {
@@ -96,7 +99,7 @@ void Draw_ToyGraph(TGraphErrors& graph, const char* path, const char* filename, 
 
 void DrawPlots(const char* path, double mu_max, TGraphErrors& mean_graph, TGraphErrors& bias_graph,
 	TGraphErrors& coverage_graph, TGraphErrors& fit_failure_graph, TGraphErrors& ul_failure_graph,
-	TGraphAsymmErrors& band1, TGraphAsymmErrors& band2, TGraphAsymmErrors& coverage_bounds) {
+	TGraphAsymmErrors& coverage_bounds) {
 	mean_graph.SetMarkerStyle(20);
 	mean_graph.SetLineWidth(2);
 	mean_graph.Write();
@@ -109,8 +112,6 @@ void DrawPlots(const char* path, double mu_max, TGraphErrors& mean_graph, TGraph
 	Draw_ToyGraph(fit_failure_graph, path, "fit_failure", mu_max);
 	Draw_ToyGraph(ul_failure_graph, path, "ul_failure", mu_max);
 	TCanvas c("bands", "bands", 696, 472);
-	band2.SetFillColor(kYellow);
-	band1.SetFillColor(kGreen + 1);
 	coverage_bounds.SetMinimum(0.0);
 	coverage_bounds.SetMaximum(1.05);
 	coverage_bounds.SetMarkerStyle(20);
@@ -119,8 +120,6 @@ void DrawPlots(const char* path, double mu_max, TGraphErrors& mean_graph, TGraph
 	line.SetLineStyle(2);
 	line.Draw();
 	c.SaveAs((std::string(path) + "/coverage_bounds.png").c_str());
-	band1.Write();
-	band2.Write();
 	coverage_bounds.Write();
 }
 
@@ -139,25 +138,23 @@ int main(int argc, char* argv[]) {
 
 	gROOT->SetBatch(true);
 	TChain toys("toys");
-	TChain scans("scan");
 	std::string files = std::string(argv[1]) + "/ToyMC_*.root";
 	toys.Add(files.c_str());
-	scans.Add(files.c_str());
 
 	// read toy results
-	std::vector<double> fitted_mu[11], upper_limits[11];
-	int n_covered[11] = {}, n_boundaries[11] = {}, n_ambiguous[11] = {};
-	if (!ReadToyResults(&toys, expected, injection_step, fitted_mu, upper_limits, n_covered, n_boundaries, n_ambiguous)) return 1;
+	std::vector<double> fitted_mu[11];
+	int n_limits[11] = {}, n_covered[11] = {}, n_boundaries[11] = {};
+	if (!ReadToyResults(&toys, expected, injection_step, fitted_mu, n_limits, n_covered, n_boundaries)) return 1;
 	toys.ResetBranchAddresses();
 
-	// merge toy and scan trees
+	// merge toy trees
 	TFile output((std::string(argv[2]) + "/ToyMC.root").c_str(), "RECREATE");
 	if (output.IsZombie()) return 1;
-	if (!toys.CloneTree(-1, "fast") || !scans.CloneTree(-1, "fast")) return 1;
+	if (!toys.CloneTree(-1, "fast")) return 1;
 
-	double mu, mean, mean_error, bias, median, minus1, plus1, minus2, plus2;
+	double mu, mean, mean_error, bias;
 	double coverage, coverage_error, coverage_low, coverage_high, coverage_valid, coverage_valid_error, fit_failure, ul_failure;
-	int total, fits, limits, covered, boundaries, ambiguous;
+	int total, fits, limits, covered, boundaries;
 	TTree tree("summary", "Toy MC summary for each injected mu");
 	tree.Branch("mu_injected", &mu);
 	tree.Branch("total", &total);
@@ -165,15 +162,9 @@ int main(int argc, char* argv[]) {
 	tree.Branch("limits", &limits);
 	tree.Branch("covered", &covered);
 	tree.Branch("boundaries", &boundaries);
-	tree.Branch("ambiguous", &ambiguous);
 	tree.Branch("mean", &mean);
 	tree.Branch("mean_error", &mean_error);
 	tree.Branch("bias", &bias);
-	tree.Branch("ul_median", &median);
-	tree.Branch("ul_minus1", &minus1);
-	tree.Branch("ul_plus1", &plus1);
-	tree.Branch("ul_minus2", &minus2);
-	tree.Branch("ul_plus2", &plus2);
 	tree.Branch("coverage", &coverage);
 	tree.Branch("coverage_error", &coverage_error);
 	tree.Branch("coverage_valid", &coverage_valid);
@@ -183,32 +174,29 @@ int main(int argc, char* argv[]) {
 	tree.Branch("fit_failure", &fit_failure);
 	tree.Branch("ul_failure", &ul_failure);
 	TGraphErrors mean_graph, bias_graph, coverage_graph, fit_failure_graph, ul_failure_graph;
-	TGraphAsymmErrors band1, band2, coverage_bounds;
+	TGraphAsymmErrors coverage_bounds;
 	mean_graph.SetNameTitle("fitted_mu_mean", "Successful fits;Injected #mu;Mean fitted #mu");
 	bias_graph.SetNameTitle("fitted_mu_bias", "Successful fits;Injected #mu;Mean fitted #mu - injected #mu");
 	coverage_graph.SetNameTitle("coverage_valid", "");
-	coverage_bounds.SetNameTitle("coverage_bounds", "Coverage bounds including failed UL calculations;Injected #mu;Coverage");
+	coverage_bounds.SetNameTitle("coverage_bounds", "Coverage bounds including failed CLs tests;Injected #mu;Coverage");
 	fit_failure_graph.SetNameTitle("fit_failure", "Fit failure fraction;Injected #mu;Fraction");
-	ul_failure_graph.SetNameTitle("ul_failure", "Upper limit failure fraction;Injected #mu;Fraction");
-	band1.SetNameTitle("ul_68", "Successful 90% CLs upper limits;Injected #mu;Upper limit on #mu");
-	band2.SetNameTitle("ul_95", "Successful 90% CLs upper limits;Injected #mu;Upper limit on #mu");
+	ul_failure_graph.SetNameTitle("ul_failure", "CLs test failure fraction;Injected #mu;Fraction");
 
 	// print result
 	FILE* fp = fopen((std::string(argv[2]) + "/ToyMC.txt").c_str(), "w");
 	if (!fp) return 1;
-	fprintf(fp, "# Mean and UL quantiles use successful calculations. coverage is NaN if any UL failed.\n");
-	fprintf(fp, "# coverage_low/high bound full-ensemble coverage by treating failed ULs as all excluded/all covered.\n");
+	fprintf(fp, "# limits counts valid CLs tests at injected mu. UL quantiles and ambiguous are not calculated.\n");
+	fprintf(fp, "# coverage_low/high bound full-ensemble coverage by treating failed tests as all excluded/all covered.\n");
 	fprintf(fp, "# mu total fits limits mean mean_error bias ul_median ul_2.5%% ul_16%% ul_84%% ul_97.5%% "
 		"coverage coverage_error coverage_valid coverage_valid_error coverage_low coverage_high fit_failure ul_failure boundaries ambiguous\n");
 	for (int i = 0; i < 11; i++) {
 		mu = i * injection_step;
 		total = expected;
 		fits = (int)fitted_mu[i].size();
-		limits = (int)upper_limits[i].size();
+		limits = n_limits[i];
 		covered = n_covered[i];
 		boundaries = n_boundaries[i];
-		ambiguous = n_ambiguous[i];
-		mean = mean_error = bias = median = minus1 = plus1 = minus2 = plus2 = coverage = coverage_error = coverage_valid = coverage_valid_error = NAN;
+		mean = mean_error = bias = coverage = coverage_error = coverage_valid = coverage_valid_error = NAN;
 		if (fits > 0) {
 			mean = TMath::Mean(fits, fitted_mu[i].data());
 			if (fits > 1) mean_error = TMath::StdDev(fits, fitted_mu[i].data()) / std::sqrt(fits);
@@ -220,22 +208,9 @@ int main(int argc, char* argv[]) {
 			bias_graph.SetPointError(point, 0.0, fits > 1 ? mean_error : 0.0);
 		}
 		if (limits > 0) {
-			double probabilities[5] = { 0.025, 0.16, 0.5, 0.84, 0.975 };
-			double quantiles[5];
-			TMath::Quantiles(limits, 5, upper_limits[i].data(), quantiles, probabilities, false);
-			minus2 = quantiles[0];
-			minus1 = quantiles[1];
-			median = quantiles[2];
-			plus1 = quantiles[3];
-			plus2 = quantiles[4];
-			int point = band1.GetN();
-			band1.SetPoint(point, mu, median);
-			band2.SetPoint(point, mu, median);
-			band1.SetPointError(point, 0.0, 0.0, median - minus1, plus1 - median);
-			band2.SetPointError(point, 0.0, 0.0, median - minus2, plus2 - median);
 			coverage_valid = (double)covered / limits;
 			coverage_valid_error = std::sqrt(coverage_valid * (1.0 - coverage_valid) / limits);
-			point = coverage_graph.GetN();
+			int point = coverage_graph.GetN();
 			coverage_graph.SetPoint(point, mu, coverage_valid);
 			coverage_graph.SetPointError(point, 0.0, coverage_valid_error);
 		}
@@ -252,17 +227,22 @@ int main(int argc, char* argv[]) {
 		fit_failure_graph.SetPoint(i, mu, fit_failure);
 		ul_failure_graph.SetPoint(i, mu, ul_failure);
 		tree.Fill();
-		fprintf(fp, "%.10g %d %d %d %.10g %.10g %.10g ", mu, total, fits, limits, mean, mean_error, bias);
-		fprintf(fp, "%.10g %.10g %.10g %.10g %.10g ", median, minus2, minus1, plus1, plus2);
-		fprintf(fp, "%.10g %.10g %.10g %.10g ", coverage, coverage_error, coverage_valid, coverage_valid_error);
-		fprintf(fp, "%.10g %.10g %.10g %.10g %d %d\n", coverage_low, coverage_high, fit_failure, ul_failure, boundaries, ambiguous);
-		printf("injected mu: %lf, fitted mean: %lf +- %lf, valid limits: %d/%d, coverage bounds: [%lf, %lf]\n", mu, mean, mean_error, limits, total, coverage_low, coverage_high);
+		fprintf(fp, "%.10g %d %d %d ", mu, total, fits, limits);
+		if (fits > 1) fprintf(fp, "%.10g %.10g %.10g ", mean, mean_error, bias);
+		else if (fits == 1) fprintf(fp, "%.10g nan %.10g ", mean, bias);
+		else fprintf(fp, "nan nan nan ");
+		fprintf(fp, "nan nan nan nan nan ");
+		if (limits == total) fprintf(fp, "%.10g %.10g ", coverage, coverage_error);
+		else fprintf(fp, "nan nan ");
+		if (limits > 0) fprintf(fp, "%.10g %.10g ", coverage_valid, coverage_valid_error);
+		else fprintf(fp, "nan nan ");
+		fprintf(fp, "%.10g %.10g %.10g %.10g %d nan\n", coverage_low, coverage_high, fit_failure, ul_failure, boundaries);
+		printf("injected mu: %lf, fitted mean: %lf +- %lf, valid CLs tests: %d/%d, coverage bounds: [%lf, %lf]\n", mu, mean, mean_error, limits, total, coverage_low, coverage_high);
 	}
 	if (fclose(fp) != 0) return 1;
 
 	// draw
-	DrawPlots(argv[2], mu_max, mean_graph, bias_graph, coverage_graph, fit_failure_graph, ul_failure_graph,
-		band1, band2, coverage_bounds);
+	DrawPlots(argv[2], mu_max, mean_graph, bias_graph, coverage_graph, fit_failure_graph, ul_failure_graph, coverage_bounds);
 	tree.Write();
 	output.Write();
 	output.Flush();

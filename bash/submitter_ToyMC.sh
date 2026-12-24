@@ -12,8 +12,6 @@ submit_ToyMC() {
   local CLsToys=${ToyMC_CLsToys:-10000} # number of CLs toys per hypothesis
   local Seed=${ToyMC_Seed:-12345} # base random seed
 
-  local ScanStep=0.1 # initial upper limit scan step
-
   mkdir -p "./${VerName}/${Analysis_VerName}/ToyMC/out"
   mkdir -p "./${VerName}/${Analysis_VerName}/ToyMC/log"
 
@@ -35,7 +33,6 @@ submit_ToyMC() {
       ${index} \
       ${Count} \
       ${CLsToys} \
-      ${ScanStep} \
       ${Seed} \
       ${InjectionStep}
     done

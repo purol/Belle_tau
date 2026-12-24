@@ -34,15 +34,6 @@ submit_ToyMC() {
     local MuMax
     MuMax=$(awk -v step="$InjectionStep" 'BEGIN { print 10 * step }')
 
-    local ScanStep=0.1 # initial upper limit scan step
-    if awk -v life="$life" 'BEGIN { exit !(life >= 700) }'; then
-      ScanStep=20
-    elif awk -v life="$life" 'BEGIN { exit !(life >= 200 && life < 700) }'; then
-      ScanStep=5
-    elif awk -v life="$life" 'BEGIN { exit !(life >= 50 && life < 200) }'; then
-      ScanStep=0.2
-    fi
-
     mkdir -p "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/out"
     mkdir -p "./${VerName}/${Analysis_VerName}/ToyMC_${mass}_${life}_${A}_${B}/log"
 
@@ -64,7 +55,6 @@ submit_ToyMC() {
         ${index} \
         ${Count} \
         ${CLsToys} \
-        ${ScanStep} \
         ${Seed} \
         ${InjectionStep}
       done
