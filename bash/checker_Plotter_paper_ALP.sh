@@ -36,6 +36,7 @@ OutputNames=(
     "alp_diffthrust"
     "alp_avgthrust"
     "alp_missingEnergy"
+    "alp_M_ALP"
 )
 
 Parameters=$(get_params "./${Analysis_Name}/${Analysis_VerName}/${ALP_Type}/before_theta_miss_cut")

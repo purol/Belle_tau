@@ -26,7 +26,12 @@ submit_Plotter() {
   local AxisTitle=${14}
   local CutValues=${15} # separated by colon
   local LogScale=${16}
-  local mass A B OutputNameLocal command
+  local SignalCut=()
+  local mass A B OutputNameLocal VarMinLocal VarMaxLocal command
+
+  if [ "$#" -eq 17 ] && [ -n "${17}" ]; then
+    SignalCut=("${17}") # additional cut for signal
+  fi
 
   mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}"
   mkdir -p "./${VerName}/${Analysis_VerName}/${OutputPath}/log"
@@ -34,6 +39,14 @@ submit_Plotter() {
 
   while read mass A B; do
     OutputNameLocal="${OutputName}_${mass}_${A}_${B}"
+    VarMinLocal="${VarMin}"
+    VarMaxLocal="${VarMax}"
+
+    # set the range of M_ALP around the nominal mass
+    if [[ "${VarName}" = "extraInfo__boALP_M__bc" ]]; then
+      VarMinLocal=$(awk -v mass="${mass}" -v min="${VarMin}" 'BEGIN { print mass + min }')
+      VarMaxLocal=$(awk -v mass="${mass}" -v max="${VarMax}" 'BEGIN { print mass + max }')
+    fi
 
     printf -v command '%q ' \
       "${Code}" \
@@ -47,14 +60,15 @@ submit_Plotter() {
       "${SignalLegends}" \
       "${BackgroundLegends}" \
       "${NBins}" \
-      "${VarMin}" \
-      "${VarMax}" \
+      "${VarMinLocal}" \
+      "${VarMaxLocal}" \
       "${AxisTitle}" \
       "${CutValues}" \
       "${LogScale}" \
       "${mass}" \
       "${A}" \
-      "${B}"
+      "${B}" \
+      "${SignalCut[@]}"
 
     bsub -q l -J PAPERPLOT -o "./${VerName}/${Analysis_VerName}/${OutputPath}/log/${OutputNameLocal}.log" -e "./${VerName}/${Analysis_VerName}/${OutputPath}/err/${OutputNameLocal}.err" "${command}" || exit 1
   done <<< "$Parameters"
@@ -89,3 +103,7 @@ submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" -1.0 1.0 "before_avgthr
 code="${Belle_tau_DIR}/analysis_code/bin/Plotter_cut_ALP"
 VarName="missingEnergyOfEventCMS"
 submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" -5.0 10.0 "before_missingEnergy_cut" "alp_missingEnergy" "plot_paper" "${ALP_Type}" "${Background_Types_STR}" "${ALP_Legends}" "${Background_Legends_STR}" 50 "E_{miss}^{CMS} [GeV]" "0.0" 0
+
+code="${Belle_tau_DIR}/analysis_code/bin/Plotter_cut_ALP"
+VarName="extraInfo__boALP_M__bc"
+submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" -0.1 0.1 "before_strict_M_deltaE_selection" "alp_M_ALP" "plot_paper" "${ALP_Type}" "" "${ALP_Legends}" "" 200 "M_{#mu#mu} [GeV/c^{2}]" "" 0 "0.5 < isSignal"

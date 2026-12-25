@@ -18,7 +18,7 @@
 #include "MyObtainWeight.h"
 #include "functions.h"
 
-bool FillHistogram(TH1D* hist_, const std::string& variable_name_, const std::string& dirname_, const std::string& including_string_, const std::string& label_) {
+bool FillHistogram(TH1D* hist_, const std::string& variable_name_, const std::string& dirname_, const std::string& including_string_, const std::string& label_, const std::string& cut_ = "") {
     Loader loader("tau_lfv");
     loader.Load(dirname_.c_str(), including_string_.c_str(), label_.c_str());
     if (loader.Getvariable_names_address()->empty()) {
@@ -26,15 +26,11 @@ bool FillHistogram(TH1D* hist_, const std::string& variable_name_, const std::st
         return false;
     }
     loader.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
+    if (!cut_.empty()) loader.Cut(cut_.c_str());
     loader.FillTH1D(hist_, variable_name_);
     loader.end();
 
     return true;
-}
-
-void DeleteHistograms(const std::vector<TH1D*>& signal_hist_, const std::vector<TH1D*>& stack_hist_) {
-    for (int i = 0; i < signal_hist_.size(); i++) delete signal_hist_.at(i);
-    for (int i = 0; i < stack_hist_.size(); i++) delete stack_hist_.at(i);
 }
 
 int main(int argc, char* argv[]) {
@@ -45,22 +41,23 @@ int main(int argc, char* argv[]) {
     * argv[4]: output path
     * argv[5]: output name
     * argv[6]: signal list (separated by colon)
-    * argv[7]: background list (separated by colon)
+    * argv[7]: background list (separated by colon, empty if there is no background)
     * argv[8]: signal label list for Loader (separated by colon)
-    * argv[9]: background legend list (separated by colon)
+    * argv[9]: background legend list (separated by colon, empty if there is no background)
     * argv[10]: number of bins
     * argv[11]: min value
     * argv[12]: max value
     * argv[13]: x-axis title
-    * argv[14]: cut values (separated by colon)
+    * argv[14]: cut values (separated by colon, empty if there is no cut line)
     * argv[15]: log scale (0 or 1)
     * argv[16]: mass
     * argv[17]: A constant
     * argv[18]: B constant
+    * (argv[19]): additional cut for signal
     */
 
-    if (argc != 19) {
-        printf("18 arguments are required.\n");
+    if (argc != 19 && argc != 20) {
+        printf("18 or 19 arguments are required.\n");
         return 1;
     }
 
@@ -72,6 +69,8 @@ int main(int argc, char* argv[]) {
     double mass = std::stod(argv[16]);
     int A = std::stoi(argv[17]);
     int B = std::stoi(argv[18]);
+    std::string signal_cut;
+    if (argc == 20) signal_cut = argv[19];
     std::vector<double> life_list = { 0.1, 1, 10, 100, 250, 500, 1000 };
     std::vector<int> signal_colors = { kRed, kBlue, kGreen + 2, kMagenta + 1, kOrange + 7, kCyan + 2, kBlack };
 
@@ -85,7 +84,7 @@ int main(int argc, char* argv[]) {
     std::vector<std::string> signal_label_list = split(argv[8], ':');
     std::vector<std::string> background_legend_list = split(argv[9], ':');
 
-    if (signal_list.empty() || background_list.empty() || signal_list.size() != signal_label_list.size() || background_list.size() != background_legend_list.size()) {
+    if (signal_list.empty() || signal_list.size() != signal_label_list.size() || background_list.size() != background_legend_list.size()) {
         printf("Check the sample, label and legend lists.\n");
         return 1;
     }
@@ -111,8 +110,8 @@ int main(int argc, char* argv[]) {
 
         for (int j = 0; j < signal_list.size(); j++) {
             std::string dirname = argv[2] + std::string("/") + signal_list.at(j) + "/" + argv[3];
-            if (!FillHistogram(signal_hist.at(i), variable_name, dirname, signal_tag, signal_label_list.at(j))) {
-                DeleteHistograms(signal_hist, stack_hist);
+            if (!FillHistogram(signal_hist.at(i), variable_name, dirname, signal_tag, signal_label_list.at(j), signal_cut)) {
+                for (int k = 0; k < signal_hist.size(); k++) delete signal_hist.at(k);
                 return 1;
             }
         }
@@ -120,10 +119,13 @@ int main(int argc, char* argv[]) {
         double sum_int = signal_hist.at(i)->Integral();
         if (sum_int <= 0 || !std::isfinite(sum_int)) {
             printf("Cannot normalize %s for %s.\n", variable_name.c_str(), signal_tag.c_str());
-            DeleteHistograms(signal_hist, stack_hist);
+            for (int j = 0; j < signal_hist.size(); j++) delete signal_hist.at(j);
             return 1;
         }
         signal_hist.at(i)->Scale(1.0 / sum_int, "width");
+        signal_hist.at(i)->SetLineWidth(3);
+        signal_hist.at(i)->SetLineColor(signal_colors.at(i));
+        signal_hist.at(i)->SetFillStyle(0);
     }
 
     // combine background samples with the same legend
@@ -138,49 +140,60 @@ int main(int argc, char* argv[]) {
         int label_index = std::find(stack_label_list.begin(), stack_label_list.end(), background_legend_list.at(i)) - stack_label_list.begin();
         std::string dirname = argv[2] + std::string("/") + background_list.at(i) + "/" + argv[3];
         if (!FillHistogram(stack_hist.at(label_index), variable_name, dirname, "root", background_legend_list.at(i))) {
-            DeleteHistograms(signal_hist, stack_hist);
+            for (int j = 0; j < signal_hist.size(); j++) delete signal_hist.at(j);
+            for (int j = 0; j < stack_hist.size(); j++) delete stack_hist.at(j);
             return 1;
         }
     }
 
-    // normalize the sum of background histograms
-    TH1D* stack_error = new TH1D("stack_error", stack_title.c_str(), nbins, x_low, x_high);
-    stack_error->SetDirectory(nullptr);
-    stack_error->Sumw2();
-    for (int i = 0; i < stack_hist.size(); i++) stack_error->Add(stack_hist.at(i));
-    double sum_int = stack_error->Integral();
-    if (sum_int <= 0 || !std::isfinite(sum_int)) {
-        printf("Cannot normalize the background distribution of %s.\n", variable_name.c_str());
-        delete stack_error;
-        DeleteHistograms(signal_hist, stack_hist);
-        return 1;
-    }
-    stack_error->Scale(1.0 / sum_int, "width");
-
     // stack histogram
     THStack* stack = new THStack("stack", stack_title.c_str());
-    for (int i = 0; i < stack_hist.size(); i++) {
-        stack_hist.at(i)->Scale(1.0 / sum_int, "width");
-        stack->Add(stack_hist.at(i));
+    TH1D* stack_error = nullptr;
+    if (!stack_hist.empty()) {
+        // normalize the sum of background histograms
+        stack_error = new TH1D("stack_error", stack_title.c_str(), nbins, x_low, x_high);
+        stack_error->SetDirectory(nullptr);
+        stack_error->Sumw2();
+        for (int i = 0; i < stack_hist.size(); i++) stack_error->Add(stack_hist.at(i));
+        double sum_int = stack_error->Integral();
+        if (sum_int <= 0 || !std::isfinite(sum_int)) {
+            printf("Cannot normalize the background distribution of %s.\n", variable_name.c_str());
+            delete stack;
+            delete stack_error;
+            for (int i = 0; i < signal_hist.size(); i++) delete signal_hist.at(i);
+            for (int i = 0; i < stack_hist.size(); i++) delete stack_hist.at(i);
+            return 1;
+        }
+        stack_error->Scale(1.0 / sum_int, "width");
+
+        for (int i = 0; i < stack_hist.size(); i++) {
+            stack_hist.at(i)->Scale(1.0 / sum_int, "width");
+            stack->Add(stack_hist.at(i));
+        }
+    }
+    else {
+        for (int i = 0; i < signal_hist.size(); i++) stack->Add(signal_hist.at(i));
     }
 
     // set palette
     gStyle->SetPalette(kPastel);
 
     // set maximum value of y-axis
-    double real_max = stack->GetMaximum();
+    double real_max = (stack_hist.empty()) ? 0.0 : stack->GetMaximum();
     for (int i = 0; i < signal_hist.size(); i++) {
         if (signal_hist.at(i)->GetMaximum() > real_max) real_max = signal_hist.at(i)->GetMaximum();
     }
 
     // leave the upper third of the pad for the legend
     double plot_max = real_max;
-    for (int i = 1; i <= nbins; i++) {
-        double upper = stack_error->GetBinContent(i) + stack_error->GetBinError(i);
-        if (upper > plot_max) plot_max = upper;
+    if (stack_error != nullptr) {
+        for (int i = 1; i <= nbins; i++) {
+            double upper = stack_error->GetBinContent(i) + stack_error->GetBinError(i);
+            if (upper > plot_max) plot_max = upper;
+        }
     }
     if (LogScale) {
-        double plot_min = stack_error->GetMinimum(0.0);
+        double plot_min = (stack_error != nullptr) ? stack_error->GetMinimum(0.0) : signal_hist.at(0)->GetMinimum(0.0);
         for (int i = 0; i < signal_hist.size(); i++) {
             if (signal_hist.at(i)->GetMinimum(0.0) < plot_min) plot_min = signal_hist.at(i)->GetMinimum(0.0);
         }
@@ -198,22 +211,20 @@ int main(int argc, char* argv[]) {
     c_temp->SetLeftMargin(0.17); c_temp->SetBottomMargin(0.15);
     c_temp->SetTopMargin(0.10); c_temp->SetRightMargin(0.05);
     c_temp->SetGridx();
-    stack->Draw("pfc Hist");
+    if (stack_hist.empty()) stack->Draw("nostack Hist");
+    else stack->Draw("pfc Hist");
     stack->GetXaxis()->SetTitleSize(0.05); stack->GetXaxis()->SetLabelSize(0.042); stack->GetXaxis()->SetTitleOffset(1.0);
     stack->GetYaxis()->SetTitleSize(0.046); stack->GetYaxis()->SetLabelSize(0.042); stack->GetYaxis()->SetTitleOffset(1.2);
     stack->GetXaxis()->SetNdivisions(505); stack->GetXaxis()->SetLabelOffset(0.01);
     stack->GetYaxis()->SetNdivisions(505);
 
-    stack_error->SetFillColor(12);
-    stack_error->SetLineWidth(0);
-    stack_error->SetFillStyle(3004);
-    stack_error->Draw("e2 SAME");
+    if (stack_error != nullptr) {
+        stack_error->SetFillColor(12);
+        stack_error->SetLineWidth(0);
+        stack_error->SetFillStyle(3004);
+        stack_error->Draw("e2 SAME");
 
-    for (int i = 0; i < signal_hist.size(); i++) {
-        signal_hist.at(i)->SetLineWidth(3);
-        signal_hist.at(i)->SetLineColor(signal_colors.at(i));
-        signal_hist.at(i)->SetFillStyle(0);
-        signal_hist.at(i)->Draw("Hist SAME");
+        for (int i = 0; i < signal_hist.size(); i++) signal_hist.at(i)->Draw("Hist SAME");
     }
 
     // set legend
@@ -221,7 +232,7 @@ int main(int argc, char* argv[]) {
     for (int i = 0; i < stack_label_list.size(); i++) {
         legend->AddEntry(stack_hist.at(i), stack_label_list.at(i).c_str(), "f");
     }
-    legend->AddEntry(stack_error, "MC stat. unc.", "f");
+    if (stack_error != nullptr) legend->AddEntry(stack_error, "MC stat. unc.", "f");
     for (int i = 0; i < life_list.size(); i++) {
         legend->AddEntry(signal_hist.at(i), ("c#tau_{a} = " + std::format("{:g}", life_list.at(i)) + " mm").c_str(), "l");
     }
@@ -253,13 +264,15 @@ int main(int argc, char* argv[]) {
     c_temp->Print((output_name + ".pdf").c_str(), "pdf Portrait");
     c_temp->SaveAs((output_name + ".png").c_str());
 
+    // free memory
     delete c_temp;
     delete legend;
     delete pt_belle;
     delete pt_mass;
     delete stack;
     delete stack_error;
-    DeleteHistograms(signal_hist, stack_hist);
+    for (int i = 0; i < signal_hist.size(); i++) delete signal_hist.at(i);
+    for (int i = 0; i < stack_hist.size(); i++) delete stack_hist.at(i);
 
     return 0;
 }
