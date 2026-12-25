@@ -27,37 +27,6 @@
 
 # define CLsCut 0.10
 
-void Fit_Toy(RooWorkspace* w, RooStats::ModelConfig* model, RooAbsData& data, int* fit_status_, int* covariance_quality_, double* fitted_mu_, double* fitted_mu_error_, double* fit_edm_) {
-    RooArgSet saved_parameters;
-    Set_ABCD_boundaries(w, data, &saved_parameters);
-    RooArgSet globalObs;
-    if (model->GetGlobalObservables()) globalObs.add(*model->GetGlobalObservables());
-    std::unique_ptr<RooArgSet> allParams(model->GetPdf()->getParameters(data));
-    RooStats::RemoveConstantParameters(allParams.get());
-    std::unique_ptr<RooAbsReal> nll(model->GetPdf()->createNLL(data, RooFit::Constrain(*allParams), RooFit::GlobalObservables(globalObs), RooFit::Offset(true)));
-
-    RooMinimizer minim(*nll);
-    minim.setPrintLevel(-1);
-    minim.setStrategy(1);
-    minim.setEps(0.001);
-    *fit_status_ = minim.minimize("Minuit2", "Minimize");
-    if (*fit_status_ != 0) {
-        minim.setStrategy(2);
-        *fit_status_ = minim.minimize("Minuit2", "Minimize");
-    }
-    // get covariance errors after a successful minimum
-    if (*fit_status_ == 0) minim.hesse();
-    std::unique_ptr<RooFitResult> fitres(minim.save());
-    *covariance_quality_ = fitres->covQual();
-    *fit_edm_ = fitres->edm();
-    if (!std::isfinite(fitres->minNll()) || !std::isfinite(*fit_edm_)) *fit_status_ = -1;
-
-    *fitted_mu_ = w->var("mu")->getVal();
-    if (w->var("mu")->hasError()) *fitted_mu_error_ = w->var("mu")->getError();
-    Restore_ABCD_parameters(w, &saved_parameters);
-}
-
-
 void Get_ToyCLs(RooWorkspace* w, RooStats::ModelConfig* sbModel, RooAbsData& data, double mu, int ntoys,
     int toy_index, TFile* output_, double* cls_, double* cls_error_) {
     w->loadSnapshot("ToyMC_start");
@@ -264,7 +233,7 @@ int main(int argc, char* argv[]) {
         w->saveSnapshot("ToyMC_start", w->allVars());
 
         // fit
-        Fit_Toy(w, model, *data, &fit_status, &covQual, &mu_fitted, &mu_error, &edm);
+        Fit_ABCD(w, model, *data, &fit_status, &covQual, &mu_fitted, &mu_error, &edm);
         at_boundary = (mu_fitted <= poi->getMin() + 1e-6 || mu_fitted >= poi->getMax() - 1e-6);
 
         // test the injected mu

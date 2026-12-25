@@ -5,6 +5,7 @@
 #include <vector>
 #include <cmath>
 #include <stdexcept>
+#include <memory>
 
 #include <RooWorkspace.h>
 #include <RooAbsData.h>
@@ -12,7 +13,11 @@
 #include <RooRealVar.h>
 #include <RooAbsBinning.h>
 #include <RooAbsCategory.h>
+#include <RooFitResult.h>
+#include <RooMinimizer.h>
+#include <RooStats/ModelConfig.h>
 #include <RooStats/ProfileLikelihoodTestStat.h>
+#include <Math/Minimizer.h>
 
 inline void Restore_ABCD_parameters(RooWorkspace* w_, const RooArgSet* saved_parameters_) {
     // restore values, fixed flags and errors after the fit
@@ -125,5 +130,53 @@ public:
     }
 };
 
+void Fit_ABCD(RooWorkspace* w, RooStats::ModelConfig* model, RooAbsData& data, int* fit_status_, int* covariance_quality_, double* fitted_mu_, double* fitted_mu_error_, double* fit_edm_, double* fitted_mu_upper_error_ = nullptr) {
+    RooArgSet saved_parameters;
+    Set_ABCD_boundaries(w, data, &saved_parameters);
+    RooArgSet globalObs;
+    if (model->GetGlobalObservables()) globalObs.add(*model->GetGlobalObservables());
+    std::unique_ptr<RooArgSet> allParams(model->GetPdf()->getParameters(data));
+    RooStats::RemoveConstantParameters(allParams.get());
+    std::unique_ptr<RooAbsReal> nll(model->GetPdf()->createNLL(data, RooFit::Constrain(*allParams), RooFit::GlobalObservables(globalObs), RooFit::Offset(true)));
+
+    RooMinimizer minim(*nll);
+    minim.setPrintLevel(-1);
+    minim.setStrategy(1);
+    minim.setEps(0.001);
+    *fit_status_ = minim.minimize("Minuit2", "Minimize");
+    if (*fit_status_ != 0) {
+        minim.setStrategy(2);
+        *fit_status_ = minim.minimize("Minuit2", "Minimize");
+    }
+    // get covariance errors after a successful minimum
+    if (*fit_status_ == 0) minim.hesse();
+
+    std::unique_ptr<RooFitResult> fitres(minim.save());
+    *covariance_quality_ = fitres->covQual();
+    *fit_edm_ = fitres->edm();
+    if (!std::isfinite(fitres->minNll()) || !std::isfinite(*fit_edm_)) *fit_status_ = -1;
+
+    *fitted_mu_ = w->var("mu")->getVal();
+    if (w->var("mu")->hasError()) *fitted_mu_error_ = w->var("mu")->getError();
+
+    // get MINOS error
+    if (fitted_mu_upper_error_ != nullptr) {
+        *fitted_mu_upper_error_ = NAN;
+
+        if (*fit_status_ == 0) {
+            ROOT::Math::Minimizer* minimizer = minim.fitter()->GetMinimizer();
+            int mu_index = minimizer->VariableIndex("mu");
+            double error_low, error_high;
+            bool success = minimizer->GetMinosError(mu_index, error_low, error_high, 2);
+            if (success && minimizer->MinosStatus() == 0) *fitted_mu_upper_error_ = error_high;
+
+            // restore best fit parameters
+            allParams->assignValueOnly(fitres->floatParsFinal());
+        }
+    }
+
+    // restore ABCD parameters
+    Restore_ABCD_parameters(w, &saved_parameters);
+}
 
 #endif

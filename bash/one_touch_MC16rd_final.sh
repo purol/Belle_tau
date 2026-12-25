@@ -237,9 +237,11 @@ wait_job "READCLS"
 bash ${shell_DIR}/submitter_GetCutFlow_paper.sh
 bash ${shell_DIR}/submitter_Plotter_paper.sh
 bash ${shell_DIR}/submitter_Variable_Check.sh
+bash ${shell_DIR}/submitter_Syst_size.sh
 wait_job "CUTFLOW"
 wait_job "PAPERPLOT"
 wait_job "VARCHECK"
+wait_job "SYSTSIZE"
 bash ${shell_DIR}/checker_Plotter_paper.sh
 if [[ $? -ne 0 ]]; then
   echo "Unsuccessful paper plots found. Stopping the one touch analysis."
