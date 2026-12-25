@@ -234,5 +234,6 @@ bash ${shell_DIR}/submitter_ReadCLs_ALP.sh
 wait_job "READCLS"
 
 bash ${shell_DIR}/submitter_Plotter_ALP.sh
-
 bash ${shell_DIR}/submitter_Plotter_secondary_ALP.sh
+bash ${shell_DIR}/submitter_Syst_size_ALP.sh
+wait_job "SYSTSIZE"

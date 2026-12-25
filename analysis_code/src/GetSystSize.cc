@@ -65,6 +65,8 @@ int main(int argc, char* argv[]) {
 		{ "Residual Variance",{ "gamma_uncorrelated_error_bin_*" }, -1 }
 	};
 
+	if (w->var("alpha_KS0_0")) systematics.push_back({ "KS0 Tracking Efficiency",{ "alpha_KS0_*" }, -1 });
+
 	// fix syst and fit
 	int fit_status, covQual;
 	double mu_fitted, mu_error, edm, mu_upper_error;
