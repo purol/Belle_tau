@@ -47,9 +47,34 @@ int main(int argc, char* argv[]) {
 
     std::string variable_name(argv[1]);
 
+    std::vector<std::string> signal_list = split(argv[6], ':');
+
+    std::string particle = "#mu";
+    if (!signal_list.empty() && (signal_list.at(0) == "pipipinu" || signal_list.at(0) == "KS0pinu")) particle = "#pi";
+
     const std::map<std::string, std::string> axis_titles = {
-        {"missingMomentumOfEventCMS_Px", "p_{x}^{miss} [GeV/c]"},
-        {"cosTBTO__bocleanMask__bc", "cosTBTO"}
+        {"missingEnergyOfEventCMS", "missingEnergyOfEventCMS [GeV]"},
+        {"visibleEnergyOfEventCMS", "visibleEnergyOfEventCMS [GeV]"},
+        {"missingMomentumOfEvent", "missingMomentumOfEvent [GeV/c]"},
+        {"missingMomentumOfEventCMS_Px", "missingMomentumOfEventCMS_Px [GeV/c]"},
+        {"missingMomentumOfEventCMS_Py", "missingMomentumOfEventCMS_Py [GeV/c]"},
+        {"missingMomentumOfEvent_Px", "missingMomentumOfEvent_Px [GeV/c]"},
+        {"missingMass2OfEvent", "missingMass2OfEvent [GeV^{2}/c^{4}]"},
+        {"totalPhotonsEnergyOfEvent", "totalPhotonsEnergyOfEvent [GeV]"},
+        {"CleoConeCS__bo1__cm__spcleanMask__bc", "CleoConeCS(1) [GeV/c]"},
+        {"KSFWVariables__bohso00__cm__spcleanMask__bc", "KSFWVariables(hso00)"},
+        {"KSFWVariables__bohso20__cm__spcleanMask__bc", "KSFWVariables(hso20)"},
+        {"KSFWVariables__bohso22__cm__spcleanMask__bc", "KSFWVariables(hso22)"},
+        {"KSFWVariables__bohso24__cm__spcleanMask__bc", "KSFWVariables(hso24)"},
+        {"KSFWVariables__bomm2__cm__spcleanMask__bc", "KSFWVariables(mm2) [GeV^{2}/c^{4}]"},
+        {"cleoConeThrust0", "cleoConeThrust0 [GeV/c]"},
+        {"roeE__bocleanMask__bc", "roeE [GeV]"},
+        {"roeM__bocleanMask__bc", "roeM [GeV/c^{2}]"},
+        {"roeEextra__bocleanMask__bc", "roeEextra [GeV]"},
+        {"cosTBTO__bocleanMask__bc", "cosTBTO"},
+        {"first_muon_p", "p_{" + particle + "_{1}} [GeV/c]"},
+        {"second_muon_p", "p_{" + particle + "_{2}} [GeV/c]"},
+        {"third_muon_p", "p_{" + particle + "_{3}} [GeV/c]"}
     };
 
     std::string axis_title = variable_name;
@@ -58,7 +83,6 @@ int main(int argc, char* argv[]) {
 
     if (it != axis_titles.end()) axis_title = it->second;
 
-    std::vector<std::string> signal_list = split(argv[6], ':');
     std::vector<std::string> background_list = split(argv[7], ':');
     std::vector<std::string> signal_legend_list = split(argv[8], ':');
     std::vector<std::string> background_legend_list = split(argv[9], ':');
