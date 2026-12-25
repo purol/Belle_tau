@@ -235,5 +235,16 @@ wait_job "READCLS"
 
 bash ${shell_DIR}/submitter_Plotter_ALP.sh
 bash ${shell_DIR}/submitter_Plotter_secondary_ALP.sh
+bash ${shell_DIR}/submitter_Plotter_paper_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Paper plot submission failed. Stopping the one touch analysis."
+  exit 1
+fi
 bash ${shell_DIR}/submitter_Syst_size_ALP.sh
+wait_job "PAPERPLOT"
 wait_job "SYSTSIZE"
+bash ${shell_DIR}/checker_Plotter_paper_ALP.sh
+if [[ $? -ne 0 ]]; then
+  echo "Unsuccessful paper plots found. Stopping the one touch analysis."
+  exit 1
+fi
