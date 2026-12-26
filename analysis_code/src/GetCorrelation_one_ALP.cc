@@ -53,6 +53,17 @@ int main(int argc, char* argv[]) {
 
     }
 
+    std::string strMass = std::format("{:g}", mass);
+    std::string strLife = std::format("{:g}", life);
+    std::string strA;
+    std::string strB;
+    if (A >= 0) strA = std::to_string(A);
+    else strA = "m" + std::to_string(std::abs(A));
+    if (B >= 0) strB = std::to_string(B);
+    else strB = "m" + std::to_string(std::abs(B));
+
+    std::string BDT_output_1_name = "BDT_output_1_" + strMass + "_" + strLife + "_" + strA + "_" + strB;
+
     std::vector<std::string> sample_list = split(argv[4], ':');
 
     double deltaE_peak;
@@ -63,7 +74,7 @@ int main(int argc, char* argv[]) {
     double M_right_sigma;
     double theta;
 
-    ReadResolution((std::string(argv[5]) + "/alpha_mass" + std::format("{:g}", mass) + "_life" + std::format("{:g}", life) + "_A" + std::to_string(A) + "_B" + std::to_string(B) + "_M_deltaE_result.txt").c_str(), &deltaE_peak, &deltaE_left_sigma, &deltaE_right_sigma, &M_peak, &M_left_sigma, &M_right_sigma, &theta);
+    ReadResolution((std::string(argv[5]) + "/alpha_mass" + strMass + "_life" + strLife + "_A" + std::to_string(A) + "_B" + std::to_string(B) + "_M_deltaE_result.txt").c_str(), &deltaE_peak, &deltaE_left_sigma, &deltaE_right_sigma, &M_peak, &M_left_sigma, &M_right_sigma, &theta);
 
     EventWeights::Register("MC_weight", MC_weight);
 
@@ -100,11 +111,11 @@ int main(int argc, char* argv[]) {
     loader.Cut(("(" + std::to_string(deltaE_peak - 5 * deltaE_left_sigma) + "<= deltaE) && (deltaE < " + std::to_string(deltaE_peak + 5 * deltaE_right_sigma) + ")").c_str());
     loader.PrintInformation("========== (-5 delta < deltaE < 5 delta) ==========");
 
-    loader.DrawTH2D("BDT_output_1", "M", ";BDT1 output;M [GeV/c^{2}];Events", 50, 0.0, 1.0, 50, M_peak - 20 * M_left_sigma, M_peak + 20 * M_right_sigma, (argv[6] + std::string("/") + "BDT1_M_distribution_" + std::string(argv[7]) + "_" + std::string(argv[8]) + "_" + std::string(argv[9]) + "_" + std::string(argv[10]) + ".png").c_str(), "COLZ");
-    loader.DrawTH2D("BDT_output_1", "M", ";BDT1 output;M [GeV/c^{2}];Events", 50, 0.0, 1.0, 50, M_peak - 20 * M_left_sigma, M_peak + 20 * M_right_sigma, (argv[6] + std::string("/") + "BDT1_M_distribution_" + std::string(argv[7]) + "_" + std::string(argv[8]) + "_" + std::string(argv[9]) + "_" + std::string(argv[10]) + ".pdf").c_str(), "COLZ");
+    loader.DrawTH2D(BDT_output_1_name.c_str(), "M", ";BDT1 output;M [GeV/c^{2}];Events", 50, 0.0, 1.0, 50, M_peak - 20 * M_left_sigma, M_peak + 20 * M_right_sigma, (argv[6] + std::string("/") + "BDT1_M_distribution_" + std::string(argv[7]) + "_" + std::string(argv[8]) + "_" + std::string(argv[9]) + "_" + std::string(argv[10]) + ".png").c_str(), "COLZ");
+    loader.DrawTH2D(BDT_output_1_name.c_str(), "M", ";BDT1 output;M [GeV/c^{2}];Events", 50, 0.0, 1.0, 50, M_peak - 20 * M_left_sigma, M_peak + 20 * M_right_sigma, (argv[6] + std::string("/") + "BDT1_M_distribution_" + std::string(argv[7]) + "_" + std::string(argv[8]) + "_" + std::string(argv[9]) + "_" + std::string(argv[10]) + ".pdf").c_str(), "COLZ");
    
     RooDataSet dataset_one("dataset_one", "dataset_one", RooArgSet(BDT1, M_inv, weight), RooFit::WeightVar("weight"));
-    loader.FillDataSet(&dataset_one, { &BDT1, &M_inv }, { "BDT_output_1", "M" });
+    loader.FillDataSet(&dataset_one, { &BDT1, &M_inv }, { BDT_output_1_name.c_str(), "M" });
 
     loader.end();
 
@@ -145,7 +156,7 @@ int main(int argc, char* argv[]) {
         loader_temp.Cut(("(" + std::to_string(deltaE_peak - 5 * deltaE_left_sigma) + "<= deltaE) && (deltaE < " + std::to_string(deltaE_peak + 5 * deltaE_right_sigma) + ")").c_str());
         loader_temp.PrintInformation("========== (-5 delta < deltaE < 5 delta) ==========");
 
-        loader_temp.Cut(("(" + std::to_string(lower) + "< BDT_output_1) && (BDT_output_1 < " + std::to_string(upper) + ")").c_str());
+        loader_temp.Cut(("(" + std::to_string(lower) + "< " + BDT_output_1_name + ") && (" + BDT_output_1_name + " < " + std::to_string(upper) + ")").c_str());
         loader_temp.PrintInformation(("========== " + std::to_string(lower) + " < BDT1 < " + std::to_string(upper) + " ==========").c_str());
 
         loader_temp.FillTH1D(temp_th1d, "M");
