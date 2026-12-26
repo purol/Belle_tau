@@ -22,18 +22,10 @@
 #include "MyObtainWeight.h"
 #include "functions.h"
 
-bool GetRange(const std::string& variable_name_, const std::string& dirname_, const std::string& including_string_, const std::string& label_, double& x_low_, double& x_high_, const std::string& cut_ = "") {
+void GetRange(const std::string& variable_name_, const std::string& dirname_, const std::string& including_string_, const std::string& label_, double& x_low_, double& x_high_, const std::string& cut_ = "") {
     Loader loader("tau_lfv");
     loader.Load(dirname_.c_str(), including_string_.c_str(), label_.c_str());
-    std::vector<std::string>* variable_names = loader.Getvariable_names_address();
-    if (variable_names->empty()) {
-        printf("Cannot find ROOT files including %s in %s.\n", including_string_.c_str(), dirname_.c_str());
-        return false;
-    }
-    if (std::find(variable_names->begin(), variable_names->end(), variable_name_) == variable_names->end()) {
-        printf("Cannot find %s in %s.\n", variable_name_.c_str(), dirname_.c_str());
-        return false;
-    }
+    if (loader.Getvariable_names_address()->empty()) return;
     if (!cut_.empty()) loader.Cut(cut_.c_str());
 
     RooRealVar variable(variable_name_.c_str(), variable_name_.c_str(), 0.0);
@@ -41,31 +33,21 @@ bool GetRange(const std::string& variable_name_, const std::string& dirname_, co
     loader.FillDataSet(&dataset, { &variable }, { variable_name_ });
     loader.end();
 
-    if (dataset.numEntries() == 0) return true;
+    if (dataset.numEntries() == 0) return;
     double minimum, maximum;
-    if (dataset.getRange(variable, minimum, maximum)) {
-        printf("Cannot get the range of %s in %s.\n", variable_name_.c_str(), dirname_.c_str());
-        return false;
-    }
+    dataset.getRange(variable, minimum, maximum);
     x_low_ = std::min(x_low_, minimum);
     x_high_ = std::max(x_high_, maximum);
-
-    return true;
 }
 
-bool FillHistogram(TH1D* hist_, const std::string& variable_name_, const std::string& dirname_, const std::string& including_string_, const std::string& label_, const std::string& cut_ = "") {
+void FillHistogram(TH1D* hist_, const std::string& variable_name_, const std::string& dirname_, const std::string& including_string_, const std::string& label_, const std::string& cut_ = "") {
     Loader loader("tau_lfv");
     loader.Load(dirname_.c_str(), including_string_.c_str(), label_.c_str());
-    if (loader.Getvariable_names_address()->empty()) {
-        printf("Cannot find ROOT files including %s in %s.\n", including_string_.c_str(), dirname_.c_str());
-        return false;
-    }
+    if (loader.Getvariable_names_address()->empty()) return;
     loader.AddWeight("MC_weight", { {"MySampleType", "MySampleType"}, {"MyEventType", "MyEventType"}, {"MyEnergyType", "MyEnergyType"}, {"MyALPLife", "MyALPLife"} });
     if (!cut_.empty()) loader.Cut(cut_.c_str());
     loader.FillTH1D(hist_, variable_name_);
     loader.end();
-
-    return true;
 }
 
 int main(int argc, char* argv[]) {
@@ -91,18 +73,9 @@ int main(int argc, char* argv[]) {
     * (argv[19]): additional cut for signal
     */
 
-    if (argc != 19 && argc != 20) {
-        printf("18 or 19 arguments are required.\n");
-        return 1;
-    }
-
     std::string variable_name(argv[1]);
     int nbins = std::stoi(argv[10]);
-    bool AutoRange = std::string(argv[11]) == "auto";
-    if (AutoRange != (std::string(argv[12]) == "auto")) {
-        printf("Set both limits of the x-axis to auto.\n");
-        return 1;
-    }
+    bool AutoRange = std::string(argv[11]) == "auto" && std::string(argv[12]) == "auto";
     double x_low = (AutoRange) ? std::numeric_limits<double>::max() : std::stod(argv[11]);
     double x_high = (AutoRange) ? std::numeric_limits<double>::lowest() : std::stod(argv[12]);
     bool LogScale = std::string(argv[15]) == "1";
@@ -124,11 +97,6 @@ int main(int argc, char* argv[]) {
     std::vector<std::string> signal_label_list = split(argv[8], ':');
     std::vector<std::string> background_legend_list = split(argv[9], ':');
 
-    if (signal_list.empty() || signal_list.size() != signal_label_list.size() || background_list.size() != background_legend_list.size()) {
-        printf("Check the sample, label and legend lists.\n");
-        return 1;
-    }
-
     std::vector<std::string> signal_tags;
     for (int i = 0; i < life_list.size(); i++) {
         signal_tags.push_back("alpha_mass" + std::format("{:g}", mass) + "_life" + std::format("{:g}", life_list.at(i)) + "_A" + std::to_string(A) + "_B" + std::to_string(B) + "_");
@@ -139,20 +107,16 @@ int main(int argc, char* argv[]) {
         for (int i = 0; i < signal_tags.size(); i++) {
             for (int j = 0; j < signal_list.size(); j++) {
                 std::string dirname = argv[2] + std::string("/") + signal_list.at(j) + "/" + argv[3];
-                if (!GetRange(variable_name, dirname, signal_tags.at(i), signal_label_list.at(j), x_low, x_high, signal_cut)) return 1;
+                GetRange(variable_name, dirname, signal_tags.at(i), signal_label_list.at(j), x_low, x_high, signal_cut);
             }
         }
         for (int i = 0; i < background_list.size(); i++) {
             std::string dirname = argv[2] + std::string("/") + background_list.at(i) + "/" + argv[3];
-            if (!GetRange(variable_name, dirname, "root", background_legend_list.at(i), x_low, x_high)) return 1;
+            GetRange(variable_name, dirname, "root", background_legend_list.at(i), x_low, x_high);
         }
 
         // include the maximum value in the last bin
-        if (x_low < x_high) x_high = std::nextafter(x_high, std::numeric_limits<double>::infinity());
-    }
-    if (nbins <= 0 || !std::isfinite(x_low) || !std::isfinite(x_high) || x_low >= x_high) {
-        printf("Check the number of bins and the range of the x-axis.\n");
-        return 1;
+        x_high = std::nextafter(x_high, std::numeric_limits<double>::infinity());
     }
 
     EventWeights::Register("MC_weight", MC_weight);
@@ -172,17 +136,13 @@ int main(int argc, char* argv[]) {
 
         for (int j = 0; j < signal_list.size(); j++) {
             std::string dirname = argv[2] + std::string("/") + signal_list.at(j) + "/" + argv[3];
-            if (!FillHistogram(signal_hist.at(i), variable_name, dirname, signal_tag, signal_label_list.at(j), signal_cut)) {
-                for (int k = 0; k < signal_hist.size(); k++) delete signal_hist.at(k);
-                return 1;
-            }
+            FillHistogram(signal_hist.at(i), variable_name, dirname, signal_tag, signal_label_list.at(j), signal_cut);
         }
 
         double sum_int = signal_hist.at(i)->Integral();
-        if (sum_int <= 0 || !std::isfinite(sum_int)) {
-            printf("Cannot normalize %s for %s.\n", variable_name.c_str(), signal_tag.c_str());
-            for (int j = 0; j < signal_hist.size(); j++) delete signal_hist.at(j);
-            return 1;
+        if (sum_int == 0) {
+            printf("[Plotter_cut_ALP] Empty signal histogram for %s\n", signal_tag.c_str());
+            exit(1);
         }
         signal_hist.at(i)->Scale(1.0 / sum_int, "width");
         signal_hist.at(i)->SetLineWidth(3);
@@ -201,11 +161,7 @@ int main(int argc, char* argv[]) {
     for (int i = 0; i < background_list.size(); i++) {
         int label_index = std::find(stack_label_list.begin(), stack_label_list.end(), background_legend_list.at(i)) - stack_label_list.begin();
         std::string dirname = argv[2] + std::string("/") + background_list.at(i) + "/" + argv[3];
-        if (!FillHistogram(stack_hist.at(label_index), variable_name, dirname, "root", background_legend_list.at(i))) {
-            for (int j = 0; j < signal_hist.size(); j++) delete signal_hist.at(j);
-            for (int j = 0; j < stack_hist.size(); j++) delete stack_hist.at(j);
-            return 1;
-        }
+        FillHistogram(stack_hist.at(label_index), variable_name, dirname, "root", background_legend_list.at(i));
     }
 
     // stack histogram
@@ -218,13 +174,9 @@ int main(int argc, char* argv[]) {
         stack_error->Sumw2();
         for (int i = 0; i < stack_hist.size(); i++) stack_error->Add(stack_hist.at(i));
         double sum_int = stack_error->Integral();
-        if (sum_int <= 0 || !std::isfinite(sum_int)) {
-            printf("Cannot normalize the background distribution of %s.\n", variable_name.c_str());
-            delete stack;
-            delete stack_error;
-            for (int i = 0; i < signal_hist.size(); i++) delete signal_hist.at(i);
-            for (int i = 0; i < stack_hist.size(); i++) delete stack_hist.at(i);
-            return 1;
+        if (sum_int == 0) {
+            printf("[Plotter_cut_ALP] Empty background histogram for %s\n", variable_name.c_str());
+            exit(1);
         }
         stack_error->Scale(1.0 / sum_int, "width");
 
