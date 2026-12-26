@@ -1,10 +1,14 @@
 #include <stdio.h>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 #include <format>
 
+#include "RooDataSet.h"
+#include "RooRealVar.h"
+#include "RooArgSet.h"
 #include "TH1D.h"
 #include "THStack.h"
 #include "TCanvas.h"
@@ -17,6 +21,37 @@
 #include "constants.h"
 #include "MyObtainWeight.h"
 #include "functions.h"
+
+bool GetRange(const std::string& variable_name_, const std::string& dirname_, const std::string& including_string_, const std::string& label_, double& x_low_, double& x_high_, const std::string& cut_ = "") {
+    Loader loader("tau_lfv");
+    loader.Load(dirname_.c_str(), including_string_.c_str(), label_.c_str());
+    std::vector<std::string>* variable_names = loader.Getvariable_names_address();
+    if (variable_names->empty()) {
+        printf("Cannot find ROOT files including %s in %s.\n", including_string_.c_str(), dirname_.c_str());
+        return false;
+    }
+    if (std::find(variable_names->begin(), variable_names->end(), variable_name_) == variable_names->end()) {
+        printf("Cannot find %s in %s.\n", variable_name_.c_str(), dirname_.c_str());
+        return false;
+    }
+    if (!cut_.empty()) loader.Cut(cut_.c_str());
+
+    RooRealVar variable(variable_name_.c_str(), variable_name_.c_str(), 0.0);
+    RooDataSet dataset("dataset", "dataset", RooArgSet(variable));
+    loader.FillDataSet(&dataset, { &variable }, { variable_name_ });
+    loader.end();
+
+    if (dataset.numEntries() == 0) return true;
+    double minimum, maximum;
+    if (dataset.getRange(variable, minimum, maximum)) {
+        printf("Cannot get the range of %s in %s.\n", variable_name_.c_str(), dirname_.c_str());
+        return false;
+    }
+    x_low_ = std::min(x_low_, minimum);
+    x_high_ = std::max(x_high_, maximum);
+
+    return true;
+}
 
 bool FillHistogram(TH1D* hist_, const std::string& variable_name_, const std::string& dirname_, const std::string& including_string_, const std::string& label_, const std::string& cut_ = "") {
     Loader loader("tau_lfv");
@@ -45,8 +80,8 @@ int main(int argc, char* argv[]) {
     * argv[8]: signal label list for Loader (separated by colon)
     * argv[9]: background legend list (separated by colon, empty if there is no background)
     * argv[10]: number of bins
-    * argv[11]: min value
-    * argv[12]: max value
+    * argv[11]: min value (auto for BDT input variables)
+    * argv[12]: max value (auto for BDT input variables)
     * argv[13]: x-axis title
     * argv[14]: cut values (separated by colon, empty if there is no cut line)
     * argv[15]: log scale (0 or 1)
@@ -63,8 +98,13 @@ int main(int argc, char* argv[]) {
 
     std::string variable_name(argv[1]);
     int nbins = std::stoi(argv[10]);
-    double x_low = std::stod(argv[11]);
-    double x_high = std::stod(argv[12]);
+    bool AutoRange = std::string(argv[11]) == "auto";
+    if (AutoRange != (std::string(argv[12]) == "auto")) {
+        printf("Set both limits of the x-axis to auto.\n");
+        return 1;
+    }
+    double x_low = (AutoRange) ? std::numeric_limits<double>::max() : std::stod(argv[11]);
+    double x_high = (AutoRange) ? std::numeric_limits<double>::lowest() : std::stod(argv[12]);
     bool LogScale = std::string(argv[15]) == "1";
     double mass = std::stod(argv[16]);
     int A = std::stoi(argv[17]);
@@ -88,7 +128,29 @@ int main(int argc, char* argv[]) {
         printf("Check the sample, label and legend lists.\n");
         return 1;
     }
-    if (nbins <= 0 || x_low >= x_high) {
+
+    std::vector<std::string> signal_tags;
+    for (int i = 0; i < life_list.size(); i++) {
+        signal_tags.push_back("alpha_mass" + std::format("{:g}", mass) + "_life" + std::format("{:g}", life_list.at(i)) + "_A" + std::to_string(A) + "_B" + std::to_string(B) + "_");
+    }
+
+    // set the common range for all lifetimes and background samples
+    if (AutoRange) {
+        for (int i = 0; i < signal_tags.size(); i++) {
+            for (int j = 0; j < signal_list.size(); j++) {
+                std::string dirname = argv[2] + std::string("/") + signal_list.at(j) + "/" + argv[3];
+                if (!GetRange(variable_name, dirname, signal_tags.at(i), signal_label_list.at(j), x_low, x_high, signal_cut)) return 1;
+            }
+        }
+        for (int i = 0; i < background_list.size(); i++) {
+            std::string dirname = argv[2] + std::string("/") + background_list.at(i) + "/" + argv[3];
+            if (!GetRange(variable_name, dirname, "root", background_legend_list.at(i), x_low, x_high)) return 1;
+        }
+
+        // include the maximum value in the last bin
+        if (x_low < x_high) x_high = std::nextafter(x_high, std::numeric_limits<double>::infinity());
+    }
+    if (nbins <= 0 || !std::isfinite(x_low) || !std::isfinite(x_high) || x_low >= x_high) {
         printf("Check the number of bins and the range of the x-axis.\n");
         return 1;
     }
@@ -103,7 +165,7 @@ int main(int argc, char* argv[]) {
 
     // fill signal histograms for each lifetime
     for (int i = 0; i < life_list.size(); i++) {
-        std::string signal_tag = "alpha_mass" + std::format("{:g}", mass) + "_life" + std::format("{:g}", life_list.at(i)) + "_A" + std::to_string(A) + "_B" + std::to_string(B) + "_";
+        std::string signal_tag = signal_tags.at(i);
         signal_hist.push_back(new TH1D(signal_tag.c_str(), stack_title.c_str(), nbins, x_low, x_high));
         signal_hist.at(i)->SetDirectory(nullptr);
         signal_hist.at(i)->Sumw2();

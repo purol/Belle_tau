@@ -9,6 +9,32 @@ get_params() {
   sort -u
 }
 
+merge_unique_arrays() {
+  local -A seen
+  local out=()
+  for v in "$@"; do
+    [[ -z ${seen[$v]} ]] && seen[$v]=1 && out+=("$v")
+  done
+  printf '%s\n' "${out[@]}"
+}
+
+# predefined input variables
+input_variables=()
+if [[ -z "$input_variables_one_STR" && -z "$input_variables_two_STR" ]]; then
+  echo "No input variables found. Skipping the BDT input plots."
+elif [[ -z "$input_variables_one_STR" || -z "$input_variables_two_STR" ]]; then
+  echo "Check input_variables_one_STR and input_variables_two_STR."
+  exit 1
+else
+  IFS=':' read -r -a input_variables_one <<< "$input_variables_one_STR"
+  IFS=':' read -r -a input_variables_two <<< "$input_variables_two_STR"
+  mapfile -t input_variables < <(
+    merge_unique_arrays \
+      "${input_variables_one[@]}" \
+      "${input_variables_two[@]}"
+  )
+fi
+
 check_log_files(){
   local VerName=$1 # ex. Alice
   local OutputName=$2 # ex. alp_thrust_0.9_1_-1
@@ -38,6 +64,9 @@ OutputNames=(
     "alp_missingEnergy"
     "alp_M_ALP"
 )
+for ((i = 0; i < ${#input_variables[@]}; i++)); do
+  OutputNames+=("alp_input_${input_variables[i]}")
+done
 
 Parameters=$(get_params "./${Analysis_Name}/${Analysis_VerName}/${ALP_Type}/before_theta_miss_cut")
 if [[ -z "$Parameters" ]]; then

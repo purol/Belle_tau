@@ -9,6 +9,32 @@ get_params() {
   sort -u
 }
 
+merge_unique_arrays() {
+  local -A seen
+  local out=()
+  for v in "$@"; do
+    [[ -z ${seen[$v]} ]] && seen[$v]=1 && out+=("$v")
+  done
+  printf '%s\n' "${out[@]}"
+}
+
+# predefined input variables
+input_variables=()
+if [[ -z "$input_variables_one_STR" && -z "$input_variables_two_STR" ]]; then
+  echo "No input variables found. Skipping the BDT input plots."
+elif [[ -z "$input_variables_one_STR" || -z "$input_variables_two_STR" ]]; then
+  echo "Check input_variables_one_STR and input_variables_two_STR."
+  exit 1
+else
+  IFS=':' read -r -a input_variables_one <<< "$input_variables_one_STR"
+  IFS=':' read -r -a input_variables_two <<< "$input_variables_two_STR"
+  mapfile -t input_variables < <(
+    merge_unique_arrays \
+      "${input_variables_one[@]}" \
+      "${input_variables_two[@]}"
+  )
+fi
+
 submit_Plotter() {
   local Code=$1 # ex. ./bin/Plotter_cut_ALP
   local VerName=$2 # ex. Alice
@@ -107,3 +133,34 @@ submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" -5.0 10.0 "before_missi
 code="${Belle_tau_DIR}/analysis_code/bin/Plotter_cut_ALP"
 VarName="extraInfo__boALP_M__bc"
 submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" -0.1 0.1 "before_strict_M_deltaE_selection" "alp_M_ALP" "plot_paper" "${ALP_Type}" "" "${ALP_Legends}" "" 200 "M_{#mu#mu} [GeV/c^{2}]" "" 0 "0.5 < isSignal"
+
+for ((i = 0; i < ${#input_variables[@]}; i++)); do
+  code="${Belle_tau_DIR}/analysis_code/bin/Plotter_cut_ALP"
+  VarName="${input_variables[i]}"
+
+  # set the x-axis title for variables with cleanMask
+  AxisTitle="${VarName}"
+  if [[ "${VarName}" = "CleoConeCS__bo1__cm__spcleanMask__bc" ]]; then
+    AxisTitle="CleoConeCS(1)"
+  elif [[ "${VarName}" = "KSFWVariables__bohso20__cm__spcleanMask__bc" ]]; then
+    AxisTitle="KSFWVariables(hso20)"
+  elif [[ "${VarName}" = "KSFWVariables__bohso24__cm__spcleanMask__bc" ]]; then
+    AxisTitle="KSFWVariables(hso24)"
+  elif [[ "${VarName}" = "KSFWVariables__bohso00__cm__spcleanMask__bc" ]]; then
+    AxisTitle="KSFWVariables(hso00)"
+  elif [[ "${VarName}" = "KSFWVariables__bohso22__cm__spcleanMask__bc" ]]; then
+    AxisTitle="KSFWVariables(hso22)"
+  elif [[ "${VarName}" = "KSFWVariables__bomm2__cm__spcleanMask__bc" ]]; then
+    AxisTitle="KSFWVariables(mm2)"
+  elif [[ "${VarName}" = "roeE__bocleanMask__bc" ]]; then
+    AxisTitle="roeE"
+  elif [[ "${VarName}" = "roeM__bocleanMask__bc" ]]; then
+    AxisTitle="roeM"
+  elif [[ "${VarName}" = "roeEextra__bocleanMask__bc" ]]; then
+    AxisTitle="roeEextra"
+  elif [[ "${VarName}" = "cosTBTO__bocleanMask__bc" ]]; then
+    AxisTitle="cosTBTO"
+  fi
+
+  submit_Plotter "${code}" "${Analysis_Name}" "${VarName}" auto auto "before_strict_M_deltaE_selection" "alp_input_${VarName}" "plot_paper" "${ALP_Type}" "${Background_Types_STR}" "${ALP_Legends}" "${Background_Legends_STR}" 50 "${AxisTitle}" "" 0
+done
